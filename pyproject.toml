@@ -14,3 +14,6 @@ ignore = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "db: needs RVDT_HARNESS_ADMIN_DSN, a Postgres it may create a database and role on; CI excludes it",
+]

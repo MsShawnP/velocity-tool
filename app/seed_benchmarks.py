@@ -1,6 +1,12 @@
 """Seed category benchmarking data into the Cinderhaven database.
 
-One-time script. Run with:  python seed_benchmarks.py
+Runs on every deploy as Fly's release_command (fly.toml), with the app's own
+DATABASE_URL secret, so merging this branch restores the benchmark with no owner
+step. Idempotent: one transaction computes the rows it wants, deletes rows that
+should not be there, and inserts or updates only rows that differ, so a second run
+changes nothing. If the platform's marts yield no rows it changes nothing and exits
+0, so a transient empty warehouse never wipes the table. Locally:
+python seed_benchmarks.py
 
 Creates, in this repo's own schema retail_velocity_decision_tool (U19a: no
 consumer writes a platform schema):
@@ -61,97 +67,66 @@ def main() -> None:
         sys.exit(1)
 
     prod_guard.check(url)  # refuses a fly tunnel to production
+    lines_by_category: dict[str, list[str]] = {}
+    for product_line, category in CATEGORY_MAP.items():
+        lines_by_category.setdefault(category, []).append(product_line)
+
     conn = psycopg2.connect(url, options="-c search_path=public_marts,public_staging,raw,public")
     try:
-        conn.autocommit = True
-        cur = conn.cursor()
+        with conn, conn.cursor() as cur:  # one transaction: committed on success, rolled back on any error
+            cur.execute("SELECT current_user")
+            print(f"Seeding {TABLE} as {cur.fetchone()[0]}")  # the login name only
+            cur.execute("SELECT 1 FROM pg_namespace WHERE nspname = %s", (SCHEMA,))
+            if cur.fetchone() is None:
+                # Only a missing schema is made here: Postgres tests the
+                # database privilege before IF NOT EXISTS.
+                cur.execute(f"CREATE SCHEMA {SCHEMA}")
+            cur.execute(f"""
+                CREATE TABLE IF NOT EXISTS {TABLE} (
+                    category     TEXT    NOT NULL,
+                    retailer     TEXT    NOT NULL,
+                    week_ending  DATE    NOT NULL,
+                    avg_velocity NUMERIC(10, 4) NOT NULL,
+                    PRIMARY KEY (category, retailer, week_ending)
+                )
+            """)
+            cur.execute(f"CREATE TEMP TABLE want (LIKE {TABLE} INCLUDING ALL) ON COMMIT DROP")
 
-        # ----------------------------------------------------------
-        # Step 1: Product line → market category, from CATEGORY_MAP
-        # (read in the query below; the platform's dim_products is not altered)
-        # ----------------------------------------------------------
-        lines_by_category: dict[str, list[str]] = {}
-        for product_line, category in CATEGORY_MAP.items():
-            lines_by_category.setdefault(category, []).append(product_line)
-            print(f"  {product_line} → {category}")
+            cur.execute("SELECT DISTINCT s.retailer FROM dim_stores s")
+            retailers = [r[0] for r in cur.fetchall()]
+            for category, mult in BENCHMARK_MULTIPLIERS.items():
+                for retailer in retailers:
+                    final_mult = mult * RETAILER_ADJUSTMENTS.get(retailer, 1.05)
+                    cur.execute("""
+                        INSERT INTO want (category, retailer, week_ending, avg_velocity)
+                        SELECT %s, %s, d.week_ending, AVG(d.units_sold) * %s
+                        FROM fct_scan_data d
+                        JOIN dim_stores s ON d.store_id = s.store_id
+                        JOIN dim_products pm ON d.sku = pm.sku
+                        WHERE pm.product_line = ANY(%s)
+                          AND s.retailer = %s
+                        GROUP BY d.week_ending
+                    """, (category, retailer, final_mult, lines_by_category.get(category, []), retailer))
 
-        # ----------------------------------------------------------
-        # Step 2: Create the benchmarks table in this repo's schema
-        # ----------------------------------------------------------
-        cur.execute("SELECT 1 FROM pg_namespace WHERE nspname = %s", (SCHEMA,))
-        if cur.fetchone() is None:
-            # Only a missing schema is made here: Postgres tests the
-            # database privilege before IF NOT EXISTS.
-            cur.execute(f"CREATE SCHEMA {SCHEMA}")
-        print(f"\nCreating {TABLE} table...")
-        cur.execute(f"""
-            CREATE TABLE IF NOT EXISTS {TABLE} (
-                category     TEXT    NOT NULL,
-                retailer     TEXT    NOT NULL,
-                week_ending  DATE    NOT NULL,
-                avg_velocity NUMERIC(10, 4) NOT NULL,
-                PRIMARY KEY (category, retailer, week_ending)
-            )
-        """)
-        cur.execute(f"DELETE FROM {TABLE}")
-
-        # ----------------------------------------------------------
-        # Step 3: Compute Cinderhaven's velocity and scale to category
-        # ----------------------------------------------------------
-        print("Computing category benchmarks from Cinderhaven velocity data...")
-
-        cur.execute("""
-            SELECT DISTINCT s.retailer
-            FROM dim_stores s
-        """)
-        retailers = [r[0] for r in cur.fetchall()]
-
-        total_rows = 0
-        for category, mult in BENCHMARK_MULTIPLIERS.items():
-            for retailer in retailers:
-                ret_adj = RETAILER_ADJUSTMENTS.get(retailer, 1.05)
-                final_mult = mult * ret_adj
-
-                cur.execute(f"""
-                    INSERT INTO {TABLE}
-                        (category, retailer, week_ending, avg_velocity)
-                    SELECT
-                        %s AS category,
-                        %s AS retailer,
-                        d.week_ending,
-                        AVG(d.units_sold) * %s AS avg_velocity
-                    FROM fct_scan_data d
-                    JOIN dim_stores s ON d.store_id = s.store_id
-                    JOIN dim_products pm ON d.sku = pm.sku
-                    WHERE pm.product_line = ANY(%s)
-                      AND s.retailer = %s
-                    GROUP BY d.week_ending
-                    ON CONFLICT (category, retailer, week_ending)
-                    DO UPDATE SET avg_velocity = EXCLUDED.avg_velocity
-                """, (category, retailer, final_mult, lines_by_category.get(category, []), retailer))
-                rows = cur.rowcount
-                total_rows += rows
-                print(f"  {category} × {retailer}: {rows} weeks")
-
-        print(f"\nDone. Inserted {total_rows} benchmark rows.")
-
-        # ----------------------------------------------------------
-        # Verify
-        # ----------------------------------------------------------
-        cur.execute(f"SELECT COUNT(*) FROM {TABLE}")
-        print(f"Verification: {cur.fetchone()[0]} rows in {TABLE}")
-
-        cur.execute(f"""
-            SELECT category, retailer, ROUND(AVG(avg_velocity), 2) AS avg_v
-            FROM {TABLE}
-            GROUP BY category, retailer
-            ORDER BY category, retailer
-        """)
-        print("\nCategory × Retailer averages:")
-        for row in cur.fetchall():
-            print(f"  {row[0]:30s}  {row[1]:15s}  {row[2]} units/store/wk")
-
-        cur.close()
+            cur.execute("SELECT count(*) FROM want")
+            wanted = cur.fetchone()[0]
+            if wanted == 0:
+                print(f"WARNING: the platform's marts gave no benchmark rows; {TABLE} left as it was.")
+                return
+            cur.execute(f"""
+                DELETE FROM {TABLE} t WHERE NOT EXISTS (
+                    SELECT 1 FROM want w WHERE (w.category, w.retailer, w.week_ending)
+                                             = (t.category, t.retailer, t.week_ending))
+            """)
+            deleted = cur.rowcount
+            cur.execute(f"""
+                INSERT INTO {TABLE} AS t SELECT * FROM want
+                ON CONFLICT (category, retailer, week_ending) DO UPDATE
+                    SET avg_velocity = EXCLUDED.avg_velocity
+                    WHERE t.avg_velocity IS DISTINCT FROM EXCLUDED.avg_velocity
+            """)
+            written = cur.rowcount
+        print(f"Done. {wanted} benchmark rows wanted; {written} inserted or updated, {deleted} deleted.")
     finally:
         conn.close()
 

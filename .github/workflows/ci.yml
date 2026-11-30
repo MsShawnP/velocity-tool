@@ -25,4 +25,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
-      - run: pytest tests/ -v
+      - run: pytest tests/ -v -m "not db"

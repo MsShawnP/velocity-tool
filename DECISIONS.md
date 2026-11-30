@@ -221,3 +221,13 @@ schema.
   (the deferred pure-intake pass) at the point per-retailer trade rates enter,
   following the PDHA implementation above, with the disclosure line on any
   Kroger figure it drives.
+
+## 2026-11-30 — The category benchmark is seeded by every deploy, not by hand
+
+**Decision:** `fly.toml`'s `release_command` runs `app/seed_benchmarks.py` with the app's own `DATABASE_URL` secret. The seed is one idempotent transaction: rows that differ are written, rows that should not be there are deleted, and a second run changes nothing. If the platform's marts give no rows, it changes nothing. `ALLOW_PROD_DB=1` is set for that one process only, never in `[env]`.
+
+**Why (owner, 2026-11-30):** A manual seed needs a production password the owner should not handle. The app already holds its database secret on Fly, so merging the branch restores the benchmark with no owner step. A failed seed fails the release, so the previous version keeps serving.
+
+**Found while building it:** Production had no `stg_category_benchmarks` before the U19a move either (the platform reader's read of 2026-11-17), so the empty benchmark predates the move. The baked `data/baked_views/category_benchmark__*.json` files hold zero rows too. The seed restores the live, product-line-filtered paths (`production.py`, `shelf_defense.py`). The portfolio view (`portfolio_health.py`) reads the baked file and stays empty until the views are re-baked.
+
+**Tests:** `tests/test_seed_on_deploy.py` (marker `db`, excluded from CI) runs fly.toml's exact `release_command` against a scratch database. It checks an empty schema → table owned by the app's login, a second deploy that rewrites no row (same xmin), a changed warehouse that updates only what changed, and an empty warehouse that wipes nothing. Dropping the "only if different" clause fails two of them.
