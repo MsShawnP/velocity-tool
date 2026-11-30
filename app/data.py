@@ -1094,7 +1094,9 @@ def get_category_benchmark(retailer: str, product_line: str | None = None) -> pd
     """Category avg velocity per product line at a retailer (last 8 weeks)."""
     if product_line is None:
         baked = _load_baked_df(_baked_key("category_benchmark", retailer))
-        if baked is not None:
+        # An empty bake is not an answer: it was baked before the benchmark existed and would
+        # hide the live table the deploy now seeds (DECISIONS 2026-11-30).
+        if baked is not None and not baked.empty:
             return baked
     ret_sql, ret_params = retailer_clause(retailer)
     latest = get_latest_week()

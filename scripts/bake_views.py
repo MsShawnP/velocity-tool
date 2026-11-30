@@ -43,6 +43,11 @@ _server = _app.server
 from data import init_cache
 init_cache(_server)
 
+# Bake from the warehouse, never from the files being rebaked: data.py serves a baked
+# file first when one exists, so without this a rebake copies stale output forward.
+import data as _data
+_data._BAKED_DIR = OUT.parent / "__no_baked_views__"
+
 from constants import ALL_PHYSICAL_OR_AGG, PHYSICAL_RETAILERS
 from data import (
     get_category_benchmark,

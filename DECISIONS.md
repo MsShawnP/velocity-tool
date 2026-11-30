@@ -231,3 +231,13 @@ schema.
 **Found while building it:** Production had no `stg_category_benchmarks` before the U19a move either (the platform reader's read of 2026-11-17), so the empty benchmark predates the move. The baked `data/baked_views/category_benchmark__*.json` files hold zero rows too. The seed restores the live, product-line-filtered paths (`production.py`, `shelf_defense.py`). The portfolio view (`portfolio_health.py`) reads the baked file and stays empty until the views are re-baked.
 
 **Tests:** `tests/test_seed_on_deploy.py` (marker `db`, excluded from CI) runs fly.toml's exact `release_command` against a scratch database. It checks an empty schema → table owned by the app's login, a second deploy that rewrites no row (same xmin), a changed warehouse that updates only what changed, and an empty warehouse that wipes nothing. Dropping the "only if different" clause fails two of them.
+
+## 2026-11-30 — An empty baked category benchmark falls through to the live table; the bake never reads its own output
+
+**Decision:** `get_category_benchmark` serves a baked file only when it has rows. An empty one falls through to the live query, which reads the table every deploy now seeds. `scripts/bake_views.py` points `data._BAKED_DIR` at a missing folder before baking, so a rebake computes from the warehouse.
+
+**Why:** All nine `category_benchmark__*.json` files were baked with zero rows and served ahead of the database. Their shape (`product_line`, `cinderhaven_avg` only) is the function's early return when Cinderhaven's own eight-week scan query is empty. And because `data.py` serves a baked file first when one exists, `bake_views.py` copied the empty files forward on every rebake. Rebaking in production needs a database credential. The deploy already holds one, so the fix ships with the deploy (owner, 2026-11-30: no manual step with a password). Rebaking from inside the app machine was refused by this session's permission check.
+
+**Not fixed, found:** Seven other baked files are empty. `pricing__` and `promo_roi__` for DTC, KeHE and UNFI may be truly empty, since those channels run no store promotions. `launch_data.json` being empty is suspicious. All seven are left as they are.
+
+**Tests:** `tests/test_category_benchmark_bake.py` covers four cases: an empty bake reaches the live query, a non-empty bake is served without the database, no bake reaches the live query, and the bake script bypasses the baked folder before it bakes. Dropping the emptiness check fails the first test.
