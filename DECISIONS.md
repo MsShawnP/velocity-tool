@@ -241,3 +241,11 @@ schema.
 **Not fixed, found:** Seven other baked files are empty. `pricing__` and `promo_roi__` for DTC, KeHE and UNFI may be truly empty, since those channels run no store promotions. `launch_data.json` being empty is suspicious. All seven are left as they are.
 
 **Tests:** `tests/test_category_benchmark_bake.py` covers four cases: an empty bake reaches the live query, a non-empty bake is served without the database, no bake reaches the live query, and the bake script bypasses the baked folder before it bakes. Dropping the emptiness check fails the first test.
+
+## 2026-11-30 — `launch_data.json` is empty because nothing launched; no fix
+
+**Decision:** The empty `launch_data.json` stays empty, and `get_launch_data` keeps serving it.
+
+**Why:** The launch view lists SKUs whose first `authorized_date` falls within 364 days of the latest week (2025-12-27). The platform's canonical record says the whole distribution book was authorized at t0 in 2023, with none in 2024. The 49 authorizations in 2025 are Void Finder inserts for existing SKUs, not new ones (CINDERHAVEN_CANONICAL.md, Authorizations). So no SKU's first authorization falls in the window, and the live query would also return nothing. The page already says so: "No SKUs have launched in the last 52 weeks." Falling through to the live query would add a database round trip for the same answer. The category-benchmark fix was different, because there the bake was stale and the live table now has rows.
+
+**Verified live, 2026-11-30, after `152d5d1` deployed:** the portfolio overview at velocity.lailarallc.com shows "vs. Category Avg −11.8%", and Launch Health shows "None to track".
