@@ -8,6 +8,14 @@ primary_region = 'iad'
 
 [build]
 
+# Seed retail_velocity_decision_tool.stg_category_benchmarks on every deploy, with the
+# app's own DATABASE_URL secret (app/seed_benchmarks.py: one idempotent transaction).
+# The database is a Fly host, which the guard refuses by default; ALLOW_PROD_DB=1 is set
+# for this one process only, never in [env]. A failed seed fails the release, so the
+# previous version keeps serving.
+[deploy]
+  release_command = "env ALLOW_PROD_DB=1 python seed_benchmarks.py"
+
 [http_service]
   internal_port = 8080
   force_https = true
