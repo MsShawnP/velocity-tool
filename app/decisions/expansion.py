@@ -209,7 +209,7 @@ def layout(
     chart_title = f"Top {n_show} stores ranked by expansion score"
     chart_caption = (
         "Score = peer-SKU avg velocity at that store × volume-tier multiplier "
-        "(A=1.3, B=1.0, C=0.7)."
+        "(high = 1.3, medium = 1.0, low = 0.7)."
     )
 
     fig = go.Figure()
@@ -277,7 +277,7 @@ def layout(
                 html.B("Score"),
                 " = average velocity of peer SKUs (same product line, "
                 "already on shelf at that store) × volume-tier multiplier "
-                "(A = 1.3, B = 1.0, C = 0.7). Higher score = stronger expansion fit. "
+                "(high = 1.3, medium = 1.0, low = 0.7). Higher score = stronger expansion fit. "
                 "Showing top 30 of all qualifying stores.",
             ]),
             row_count_line("stores", bucket_parts),

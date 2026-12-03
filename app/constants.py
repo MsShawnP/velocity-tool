@@ -180,7 +180,9 @@ REGIONAL_CHAINS = (
     "Regional Group",
 )
 
-VOLUME_TIER_MULT = {"A": 1.3, "B": 1.0, "C": 0.7}
+# Keys match dim_stores.volume_tier. They were "A"/"B"/"C" until 2026-12-03, which
+# matched no row, so every store silently got 1.0.
+VOLUME_TIER_MULT = {"high": 1.3, "medium": 1.0, "low": 0.7}
 
 LAUNCH_BENCHMARK = 4.0
 
