@@ -11,7 +11,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from dash import Input, Output, State, callback_context, dcc, html, no_update
 
-from charts import add_vline_at_date, apply_hbar_layout, text_annotation
+from charts import add_vline_at_date, apply_hbar_layout, graph_style, text_annotation
 from components import (
     chart_legend,
     dashboard_layout,
@@ -40,7 +40,7 @@ from constants import (
     THRESHOLDS,
 )
 from data import get_promo_roi_data, get_promo_weekly_velocity
-from retailer_labels import in_sentence, label, slug
+from retailer_labels import code, in_sentence, label, real, slug
 
 
 # ============================================================
@@ -246,8 +246,8 @@ def layout(
     # Build display DataFrame
     display_df = pd.DataFrame({
         "Promo ID":     df["promo_id"],
-        "Start":        df["start_week"],
-        "End":          df["end_week"],
+        "Start":        pd.to_datetime(df["start_week"]).dt.strftime("%Y-%m-%d"),
+        "End":          pd.to_datetime(df["end_week"]).dt.strftime("%Y-%m-%d"),
         "SKU":          df["sku"],
         "Product Name": df["product_name"],
         "Type":         df["promo_type"],
@@ -366,14 +366,14 @@ def layout(
             height=max(380, 32 * len(bars) + 120),
             x_title="Return on promo spend (%)",
         )
-        chart_children.append(dcc.Graph(figure=fig, id="promo-roi-chart", responsive=True, style={"width": "100%"}))
+        chart_children.append(dcc.Graph(figure=fig, id="promo-roi-chart", responsive=True, style=graph_style(fig)))
 
     # Promo detail dropdown: list all promos
     df_d = df.copy()
     df_d["label"] = (
         df_d["promo_id"] + "  ·  " + df_d["sku"]
         + "  ·  " + df_d["promo_type"]
-        + "  ·  " + df_d["start_week"].astype(str)
+        + "  ·  " + pd.to_datetime(df_d["start_week"]).dt.strftime("%Y-%m-%d")
     )
     promo_options = [
         {"label": lbl, "value": lbl} for lbl in df_d["label"].tolist()
@@ -462,7 +462,7 @@ def layout(
                      "start_week", "end_week", "duration_weeks",
                      "discount_depth_pct", "baseline_v", "lift_pct",
                      "dip_pct", "roi_pct"]
-                ].to_dict("records"),
+                ].assign(retailer=lambda d: d["retailer"].map(code)).to_dict("records"),
             },
         ),
     ])
@@ -513,7 +513,7 @@ def register_callbacks(app) -> None:
         if selected is None:
             return html.P("Could not find the selected promo.", style={"color": GREY})
 
-        retailer = selected["retailer"]
+        retailer = real(selected["retailer"])
         promo_id = selected["promo_id"]
         sku = selected["sku"]
 
@@ -611,5 +611,5 @@ def register_callbacks(app) -> None:
                 (TEAL, "Positive ROI (made money)"),
                 (BAR_RED, "Negative ROI (lost money)"),
             ]),
-            dcc.Graph(figure=fig, id="promo-detail-chart", responsive=True, style={"width": "100%"}),
+            dcc.Graph(figure=fig, id="promo-detail-chart", responsive=True, style=graph_style(fig)),
         ])

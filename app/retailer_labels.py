@@ -45,14 +45,43 @@ def in_sentence(name):
     return text
 
 
+def code(name):
+    """Stand-in for a name in page data: 'national_mass_retailer'.
+
+    Dropdown values and stores are sent to the browser, so they carry this,
+    never the real name. ``real`` turns it back on the server.
+    """
+    return slug(name) if name in _NAMES else name
+
+
+def real(value):
+    """Real name for a code from the browser. Anything else passes through."""
+    return _REAL.get(value, value)
+
+
+def scrub(text):
+    """Replace every real name inside a longer text with its label."""
+    if not isinstance(text, str):
+        return text
+    for name in sorted(_NAMES, key=len, reverse=True):
+        # Regional Group is its own label; the bare word is also plain English.
+        if label(name) != name and name != "Regional":
+            text = text.replace(name, label(name))
+    return text
+
+
 def options(names: list[str]) -> list[dict]:
-    """Dropdown options: the label is shown, the real name stays the value."""
-    return [{"label": label(n), "value": n} for n in names]
+    """Dropdown options: the label is shown, its code is the value."""
+    return [{"label": label(n), "value": code(n)} for n in names]
 
 
 def slug(name: str) -> str:
     """Label for a file name: 'national_mass_retailer'."""
     return label(name).lower().replace(" ", "_")
+
+
+# "Regional" is added to _NAMES last, so regional_group resolves to the tool's name.
+_REAL = {slug(name): name for name in _NAMES}
 
 
 def store_label(store_id):

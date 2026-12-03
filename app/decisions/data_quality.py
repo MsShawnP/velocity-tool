@@ -12,7 +12,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from dash import dcc, html
 
-from charts import base_chart_layout
+from charts import base_chart_layout, graph_style
 from components import (
     dashboard_layout,
     error_card,
@@ -30,6 +30,7 @@ from constants import (
     TEAL,
 )
 from data import get_data_quality_summary
+from retailer_labels import scrub
 
 
 def layout() -> html.Div:
@@ -105,6 +106,7 @@ def layout() -> html.Div:
 
     # Validation checks grid
     check_df = pd.DataFrame(summary["check_details"])
+    check_df["detail"] = check_df["detail"].map(scrub)
     check_col_defs = [
         {"field": "check", "headerName": "Validation Check", "sortable": True,
          "filter": True, "flex": 1},
@@ -219,6 +221,6 @@ def layout() -> html.Div:
                 style={"color": GREY, "fontSize": "0.85rem"},
             ),
             dcc.Graph(figure=fig, id="dq-volume-chart",
-                      responsive=True, style={"width": "100%"}),
+                      responsive=True, style=graph_style(fig)),
         ],
     )
