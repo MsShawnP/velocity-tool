@@ -13,7 +13,7 @@ from io import BytesIO
 import pandas as pd
 from fpdf import FPDF
 
-from calcs import classify_launch, classify_quadrant, classify_shelf_status
+from calcs import classify_launch, classify_quadrant, classify_shelf_status, total_cases
 from constants import (
     CHICAGO,
     GREY,
@@ -217,7 +217,7 @@ def build_pitch_excel(
             ws.write(row, 0, "4-Wk Forecast (total cases)")
             # round() before int() so this foots with the Portfolio Health
             # summary, which rounds the same total.
-            ws.write(row, 1, int(round(data["production"]["forecast_4w_cases"].sum())))
+            ws.write(row, 1, total_cases(data["production"]["forecast_4w_cases"]))
             row += 2
 
         if not data["rationalization"].empty:

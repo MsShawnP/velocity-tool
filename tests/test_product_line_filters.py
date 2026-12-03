@@ -1,0 +1,75 @@
+"""Every query that takes a product line must bind its parameters.
+
+psycopg2 fills placeholders the way Python's % operator does, so a stray
+percent sign in the SQL, even inside a comment, breaks the query. That is how
+Production crashed for every product line. No database needed.
+"""
+
+from __future__ import annotations
+
+from unittest.mock import MagicMock, patch
+
+import pandas as pd
+import pytest
+
+import data
+from calcs import total_cases
+
+LINES = data._load_baked_json("product_lines")
+VIEWS = {
+    "get_production_data": lambda line: ("Walmart", line),
+    "get_shelf_defense_data": lambda line: ("Walmart", line),
+    "get_pruning_data": lambda line: ("Walmart", line),
+    "get_rationalization_data": lambda line: ("Walmart", line),
+    "get_pricing_data": lambda line: ("Walmart", None, line),
+}
+
+
+class Bound(Exception):
+    """Raised once the SQL and its parameters have been bound."""
+
+
+def _bind(sql, con, params=None, **kw):
+    sql % tuple(f"'{p}'" for p in params or ())
+    raise Bound
+
+
+def test_there_are_five_product_lines():
+    assert len(LINES) == 5
+
+
+@pytest.mark.parametrize("line", LINES)
+@pytest.mark.parametrize("view", VIEWS)
+def test_product_line_query_binds(view, line):
+    fn = getattr(data, view).__wrapped__
+    with (
+        patch("data.get_conn", MagicMock()),
+        patch("data.get_latest_week", return_value="2025-12-27"),
+        patch("data.pd.read_sql", _bind),
+        pytest.raises(Bound),
+    ):
+        fn(*VIEWS[view](line))
+
+
+@pytest.mark.parametrize("line", LINES)
+def test_production_shows_only_the_chosen_line(line):
+    rows = data._load_baked_df("production__all_retailers")
+    raw = rows[["sku", "product_name", "product_line", "case_pack_qty", "doors",
+                "phys_v_recent", "phys_v_prior", "sum_recent",
+                "sum_ly_current", "sum_ly_forward"]]
+    with (
+        patch("data.get_conn", MagicMock()),
+        patch("data.get_latest_week", return_value="2025-12-27"),
+        patch("data.pd.read_sql", lambda *a, **k: raw.copy()),
+    ):
+        out = data.get_production_data.__wrapped__("All Retailers", line)
+    assert set(out["product_line"]) == {line}
+
+
+def test_saved_forecast_matches_todays_formula():
+    """The saved file once carried an older formula's forecast."""
+    rows = data._load_baked_df("production__all_retailers")
+    fresh, _ = data.apply_production_calcs(rows)
+    total = total_cases(fresh["forecast_4w_cases"])
+    assert total == total_cases(rows["forecast_4w_cases"]) == 20307
+    assert data._load_baked_json("portfolio_summary")["forecast_4w_cases"] == total

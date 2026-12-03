@@ -25,6 +25,7 @@ from calcs import (
     classify_launch,
     classify_shelf_status,
     promo_duration_weeks,
+    total_cases,
 )
 from constants import (
     ALL_PHYSICAL_OR_AGG,
@@ -316,7 +317,7 @@ def get_portfolio_summary() -> dict:
     prod_decel = int((prod["status"] == "Decelerating").sum())
     prod_stable = total_skus - prod_accel - prod_decel
     weekly_units = int(prod["weekly_units"].sum())
-    forecast_4w_cases = int(prod["forecast_4w_cases"].sum().round(0))
+    forecast_4w_cases = total_cases(prod["forecast_4w_cases"])
 
     # -- Shelf risk: per-retailer classification, count unique at-risk SKUs,
     #    and the weekly revenue at risk (single source for the headline too) --
@@ -655,7 +656,8 @@ def get_production_data(retailer: str, product_line: str | None) -> pd.DataFrame
               -- double-count but sat one week too old: it pushed the year-ago
               -- peak week (w/e 2024-12-28 when latest is 2025-12-27) out of
               -- ly_current and into ly_forward, inflating the seasonal factor
-              -- (~+4% portfolio forecast on the current dataset).
+              -- (about 4 pct on the portfolio forecast). No percent signs
+              -- in this SQL: the driver reads one as a placeholder.
               SUM(CASE WHEN (%s::date - d.week_ending::date) BETWEEN 364 AND 391
                        THEN d.units_sold END) AS sum_ly_current,
               SUM(CASE WHEN (%s::date - d.week_ending::date) BETWEEN 336 AND 363
