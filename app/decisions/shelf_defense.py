@@ -12,7 +12,7 @@ import plotly.graph_objects as go
 from dash import Input, Output, callback_context, dcc, html, no_update
 
 from calcs import classify_shelf_status as _classify_shelf_status
-from charts import apply_hbar_layout, base_chart_layout, text_annotation
+from charts import apply_hbar_layout, base_chart_layout, graph_style, text_annotation
 from components import (
     chart_legend,
     dashboard_layout,
@@ -286,7 +286,7 @@ def layout(
                     "Velocity trend: at-risk & warning SKUs",
                     style={"marginTop": "1.5rem"},
                 ),
-                dcc.Graph(figure=trend_fig, id="shelf-trend-chart", responsive=True, style={"width": "100%"}),
+                dcc.Graph(figure=trend_fig, id="shelf-trend-chart", responsive=True, style=graph_style(trend_fig)),
             ]
 
     # Excel export filename parts
@@ -323,7 +323,7 @@ def layout(
                 (ORANGE, f"Warning ({threshold:.2f} ≤ v < {warn_upper:.2f}, declining)"),
                 (TEAL,   f"Safe (v ≥ {warn_upper:.2f}, or in band but stable)"),
             ]),
-            dcc.Graph(figure=fig, id="shelf-defense-chart", responsive=True, style={"width": "100%"}),
+            dcc.Graph(figure=fig, id="shelf-defense-chart", responsive=True, style=graph_style(fig)),
         ] + trend_chart_elements,
         footer=[
             html.Button(

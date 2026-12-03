@@ -11,7 +11,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from dash import Input, Output, callback_context, dcc, html, no_update
 
-from charts import apply_hbar_layout, text_annotation
+from charts import apply_hbar_layout, graph_style, text_annotation
 from components import (
     chart_legend,
     dashboard_layout,
@@ -392,7 +392,7 @@ def layout(
                 (BAR_RED,  "Stop promoting (lift + slow recovery)"),
                 (DARK_RED, "Promo backfired (velocity dropped)"),
             ]),
-            dcc.Graph(figure=fig, id="pricing-power-chart", responsive=True, style={"width": "100%"}),
+            dcc.Graph(figure=fig, id="pricing-power-chart", responsive=True, style=graph_style(fig)),
             html.Div(
                 "Negative elasticity can indicate failed promo execution (item not "
                 "properly set up at POS), poor price perception, or brand damage "

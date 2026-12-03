@@ -12,7 +12,7 @@ import plotly.graph_objects as go
 from dash import Input, Output, State, callback_context, dcc, html, no_update
 
 from calcs import classify_launch as _classify_launch
-from charts import add_vline_at_date, apply_hbar_layout, base_chart_layout, text_annotation
+from charts import add_vline_at_date, apply_hbar_layout, base_chart_layout, graph_style, text_annotation
 from components import (
     chart_legend,
     dashboard_layout,
@@ -300,7 +300,7 @@ def layout() -> html.Div:
                 "Velocity since launch: failing & needs-attention SKUs",
                 style={"marginTop": "1.5rem"},
             ),
-            dcc.Graph(figure=trend_fig, id="launch-trend-chart", responsive=True, style={"width": "100%"}),
+            dcc.Graph(figure=trend_fig, id="launch-trend-chart", responsive=True, style=graph_style(trend_fig)),
         ]
 
     # Build dropdown options for drilldown
@@ -353,7 +353,7 @@ def layout() -> html.Div:
                 (ORANGE, "Needs Attention"),
                 (TEAL,   "On Track"),
             ]),
-            dcc.Graph(figure=fig, id="launch-health-chart", responsive=True, style={"width": "100%"}),
+            dcc.Graph(figure=fig, id="launch-health-chart", responsive=True, style=graph_style(fig)),
         ] + trend_chart_elements + [
             html.H4("Drill into one launch", style={"marginTop": "1rem"}),
             html.P(
@@ -517,5 +517,5 @@ def register_callbacks(app) -> None:
                 header_children,
                 style={"marginBottom": "0.5rem"},
             ),
-            dcc.Graph(figure=fig, id="launch-detail-chart", responsive=True, style={"width": "100%"}),
+            dcc.Graph(figure=fig, id="launch-detail-chart", responsive=True, style=graph_style(fig)),
         ])

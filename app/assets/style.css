@@ -224,15 +224,50 @@ body {
    Tabs (Pruning mode)
    ============================================================ */
 
-.nav-tabs .nav-link.active {
-    color: var(--ll-ink);
-    font-weight: 600;
-    border-bottom: 2px solid var(--ll-red-42);
+.view-tabs {
+    border-bottom: 1px solid var(--ll-gridline);
+    margin-bottom: 12px;
 }
 
-.nav-tabs .nav-link {
+.view-tab.tab {
+    flex: 0 1 auto;
+    min-height: 44px;
+    padding: 10px 16px !important;
+    border: none !important;
+    border-bottom: 2px solid transparent !important;
+    background: transparent !important;
     color: var(--ll-text-sec);
     font-family: var(--ll-sans);
+    font-size: 15px;
+}
+
+.view-tab--on.tab {
+    border-bottom-color: var(--ll-red-42) !important;
+    color: var(--ll-ink);
+    font-weight: 600;
+}
+
+.tab-split {
+    display: flex;
+    gap: 24px;
+    height: var(--split-height);
+    min-height: var(--split-min);
+}
+
+.tab-col {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.tab-col--scroll {
+    overflow-y: auto;
+}
+
+.tab-grid {
+    height: calc(100vh - 380px);
+    min-height: 300px;
+    overflow-y: auto;
 }
 
 /* ============================================================
@@ -650,8 +685,33 @@ body {
         width: 100% !important;
     }
 
+    /* A chart too wide for a phone scrolls sideways; it is never squeezed. */
     .dash-graph {
         width: 100% !important;
+        height: var(--chart-height, 450px) !important;
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
+    .dash-graph .js-plotly-plot {
+        min-width: var(--chart-min-width, 640px);
+    }
+
+    .tab-split {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .tab-col,
+    .tab-col--scroll {
+        flex: none;
+        width: 100%;
+        overflow: visible;
+    }
+
+    .tab-grid {
+        height: auto;
+        overflow: visible;
     }
 
     .dh-metrics {
@@ -679,6 +739,11 @@ body {
     .ag-theme-alpine {
         min-height: 300px;
         height: auto !important;
+    }
+
+    /* Over 100 rows: the grid scrolls inside, so it needs a real height. */
+    .ag-theme-alpine.grid-scroll {
+        height: 500px !important;
     }
 
     .js-plotly-plot .plotly .main-svg .plot-container {
