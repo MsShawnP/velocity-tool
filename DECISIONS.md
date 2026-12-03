@@ -260,5 +260,5 @@ schema.
 - Expansion snapshots are rescored on load, not rebaked.
 
 **Found, then fixed on the owner's word (2026-12-03):**
-- The baked production forecast uses an older seasonal window: the page showed 20,931 cases. The seven production files and the portfolio figure were refreshed from the live database: 20,307. Only the forecast columns moved. The sum is exactly 20,306.5, so one rounding rule (`calcs.total_cases`) now serves every page.
+- The baked production forecast uses an older seasonal window: the page showed 20,931 cases. The seven production files and the portfolio figure were refreshed from the live database: 20,307. Only the forecast columns moved. The sum is exactly 20,306.5, so one rounding rule (`calcs.sum_cases`) now serves every page.
 - Production with a product line picked fails: a "%" inside a SQL comment in `get_production_data` was read as a placeholder. Fixed, with a test that binds every product line in every filtered view.
