@@ -32,6 +32,7 @@ from constants import (
     TEAL,
 )
 from data import get_expansion_data, get_sku_meta
+from retailer_labels import label, slug, store_label
 
 
 # ============================================================
@@ -70,7 +71,7 @@ def layout(
         return empty_state(f"Selected SKU {focus_sku} not found.")
 
     product_name, sku_product_line = sku_meta
-    ret_label = retailer if retailer and retailer != "All Retailers" else "all retailers"
+    ret_label = label(retailer) if retailer and retailer != "All Retailers" else "all retailers"
 
     try:
         df = get_expansion_data(focus_sku, retailer)
@@ -82,7 +83,7 @@ def layout(
 
     # Caption
     caption_text = (
-        f"Focus SKU: {focus_sku} — {product_name}  |  "
+        f"Focus SKU: {focus_sku} · {product_name}  |  "
         f"Product line: {sku_product_line}  |  Retailer scope: {ret_label}"
     )
 
@@ -90,7 +91,7 @@ def layout(
         return html.Div([
             html.P(caption_text, style={"color": GREY, "fontSize": "0.85rem"}),
             empty_state(
-                "No expansion opportunities found — either this SKU is already in every "
+                "No expansion opportunities found: either this SKU is already in every "
                 "candidate store, or no peer SKUs in the same product line have recent activity."
             ),
         ])
@@ -107,13 +108,13 @@ def layout(
             df.groupby("retailer")["score"].mean().sort_values(ascending=False)
         )
         third_label = "Strongest retailer"
-        third_value = retailer_avg.index[0]
+        third_value = label(retailer_avg.index[0])
     else:
         tied = df[df["score"] == top_score]
         n_tied = len(tied)
         if n_tied == 1:
             third_label = "Top store"
-            third_value = tied["store_id"].iloc[0]
+            third_value = store_label(tied["store_id"].iloc[0])
         else:
             third_label = "Top stores (tied)"
             third_value = f"{n_tied} stores at {fmt_num(top_score)}"
@@ -148,8 +149,8 @@ def layout(
     show["Strength"] = show["score"].apply(_tier_for_score)
 
     display_df = pd.DataFrame({
-        "Store ID":               show["store_id"],
-        "Retailer":               show["retailer"],
+        "Store ID":               show["store_id"].map(store_label),
+        "Retailer":               show["retailer"].map(label),
         "Region":                 show["region"],
         "State":                  show["state"],
         "Volume Tier":            show["volume_tier"],
@@ -166,7 +167,7 @@ def layout(
         return "Regional"
     cat_counts = show["retailer"].map(_ret_cat).value_counts()
     bucket_parts = [
-        (int(cat_counts.get(c, 0)), c)
+        (int(cat_counts.get(c, 0)), label(c))
         for c in ("Walmart", "Costco", "Whole Foods", "Kroger", "Sprouts", "Regional")
         if cat_counts.get(c, 0) > 0
     ]
@@ -203,7 +204,7 @@ def layout(
     # Chart: top 15 by expansion score
     n_show = min(15, len(df))
     top = df.head(n_show).copy().reset_index(drop=True)
-    top["label"] = top["store_id"] + "  ·  " + top["retailer"]
+    top["label"] = top["store_id"].map(store_label) + "  ·  " + top["retailer"].map(label)
     top["tier"] = top["score"].apply(_tier_for_score)
 
     chart_title = f"Top {n_show} stores ranked by expansion score"
@@ -223,7 +224,9 @@ def layout(
             text=sub["score"].map(lambda v: f"{v:.1f}"),
             textposition="outside", textfont=dict(size=12, color=INK),
             cliponaxis=False,
-            customdata=sub[["retailer", "n_similar", "avg_velocity", "volume_tier"]].values,
+            customdata=sub.assign(retailer=sub["retailer"].map(label))[
+                ["retailer", "n_similar", "avg_velocity", "volume_tier"]
+            ].values,
             hovertemplate=(
                 "<b>%{y}</b><br>Retailer: %{customdata[0]}<br>"
                 "Score: %{x:.2f}<br>"
@@ -245,18 +248,18 @@ def layout(
 
     # Excel export filename parts
     safe_sku = focus_sku.lower()
-    safe_ret = (retailer or "all").lower().replace(" ", "_")
+    safe_ret = slug(retailer or "all")
 
     # Headline
     headline = (
         f"{n_opps} stores carry other {sku_product_line} but not "
-        f"{product_name} yet — here are the strongest fits."
+        f"{product_name} yet. Here are the strongest fits."
     )
 
     n_strongest = int((df["score"] >= strongest_floor).sum())
     insight = (
         f"{n_strongest} of {n_opps} opportunities score in the top tier. "
-        f"Prioritize stores where peer SKUs already perform — "
+        f"Prioritize stores where peer SKUs already perform: "
         f"those buyers have proven category demand."
     )
 
@@ -288,7 +291,7 @@ def layout(
             html.P(chart_caption, style={"color": GREY, "fontSize": "0.85rem"}),
             chart_legend([
                 (TEAL,     f"Strongest (score ≥ {fmt_num(strongest_floor)})"),
-                (CHICAGO,    f"Solid ({fmt_num(solid_floor)}–{fmt_num(strongest_floor)})"),
+                (CHICAGO,    f"Solid ({fmt_num(solid_floor)} to {fmt_num(strongest_floor)})"),
                 (CHICAGO_LT, f"Worth considering (< {fmt_num(solid_floor)})"),
             ]),
             dcc.Graph(figure=fig, id="expansion-chart", responsive=True, style={"width": "100%"}),

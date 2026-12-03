@@ -73,7 +73,11 @@ def layout() -> html.Div:
         )
 
     if df.empty:
-        return empty_state("No SKUs have launched in the last 52 weeks.")
+        return empty_state(
+            "No SKUs have launched in the last 52 weeks, so this view has nothing to "
+            "show. Every Cinderhaven SKU first reached stores in January 2023. "
+            "The view fills in when a SKU's first store date falls in the last 52 weeks."
+        )
 
     df["status"] = df.apply(lambda r: _classify_launch(r, threshold), axis=1)
     n_total = len(df)
@@ -97,7 +101,7 @@ def layout() -> html.Div:
     if n_fail > 0:
         insight = (
             f"{n_fail} launch{'es' if n_fail != 1 else ''} falling below "
-            f"the velocity benchmark — act now before retailers "
+            f"the velocity benchmark. Act now before retailers "
             f"question the placement. {n_track} are building momentum."
         )
     elif n_attn > 0:
@@ -107,14 +111,14 @@ def layout() -> html.Div:
         )
     else:
         insight = (
-            f"All {n_total} recent launches are on track — "
+            f"All {n_total} recent launches are on track: "
             f"velocity is meeting or exceeding the benchmark across the board."
         )
 
     # Caption
     caption_text = (
         f"All SKUs whose first authorization was within the last 52 weeks  |  "
-        f"Velocity benchmark: {threshold:.2f} units/store/week (Walmart standard)  |  "
+        f"Velocity benchmark: {threshold:.2f} units/store/week (our setting, not a retailer's standard)  |  "
         f"Most recent week: {latest}"
     )
 
@@ -162,15 +166,15 @@ def layout() -> html.Div:
         {"field": "Launch Date", "headerName": "Launch Date", "sortable": True, "filter": True, "width": 120},
         {"field": "Weeks Since", "headerName": "Weeks Since", "sortable": True, "filter": "agNumberColumnFilter", "width": 110},
         {"field": "Wks 1-4 Vel", "headerName": "Wks 1-4 Vel", "sortable": True, "filter": "agNumberColumnFilter",
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format(',.2f')(params.value)"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format(',.2f')(params.value)"}},
         {"field": "Wks 5-8 Vel", "headerName": "Wks 5-8 Vel", "sortable": True, "filter": "agNumberColumnFilter",
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format(',.2f')(params.value)"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format(',.2f')(params.value)"}},
         {"field": "Wks 9-13 Vel", "headerName": "Wks 9-13 Vel", "sortable": True, "filter": "agNumberColumnFilter",
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format(',.2f')(params.value)"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format(',.2f')(params.value)"}},
         {"field": "Wks 14+ Vel", "headerName": "Wks 14+ Vel", "sortable": True, "filter": "agNumberColumnFilter",
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format(',.2f')(params.value)"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format(',.2f')(params.value)"}},
         {"field": "Current Vel", "headerName": "Current Vel", "sortable": True, "filter": "agNumberColumnFilter",
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format(',.2f')(params.value)"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format(',.2f')(params.value)"}},
         {"field": "Status", "headerName": "Status", "sortable": True, "filter": True, "width": 130},
     ]
 
@@ -218,7 +222,7 @@ def layout() -> html.Div:
         fig.add_trace(go.Bar(
             y=sub["SKU"], x=sub["Current Vel"], orientation="h",
             marker_color=LAUNCH_STATUS_COLORS[status_val],
-            text=sub["Current Vel"].map(lambda v: f"{v:.1f}" if pd.notna(v) else "—"),
+            text=sub["Current Vel"].map(lambda v: f"{v:.1f}" if pd.notna(v) else "n/a"),
             textposition="outside", textfont=dict(size=12, color=INK),
             cliponaxis=False,
             customdata=sub[["Product Name", "Wks 1-4 Vel", "Weeks Since"]].values,
@@ -258,7 +262,7 @@ def layout() -> html.Div:
                 x=curve["weeks_since_launch"],
                 y=curve["avg_velocity"],
                 mode="lines+markers",
-                name=f"{sku} — {name_map.get(sku, '')}",
+                name=f"{sku} · {name_map.get(sku, '')}",
                 line=dict(color=color, width=2.5),
                 marker=dict(size=4, color=color),
                 hovertemplate=(
@@ -293,7 +297,7 @@ def layout() -> html.Div:
         trend_fig.update_layout(**layout_kw)
         trend_chart_elements = [
             html.H4(
-                "Velocity since launch — failing & needs-attention SKUs",
+                "Velocity since launch: failing & needs-attention SKUs",
                 style={"marginTop": "1.5rem"},
             ),
             dcc.Graph(figure=trend_fig, id="launch-trend-chart", responsive=True, style={"width": "100%"}),
@@ -314,7 +318,7 @@ def layout() -> html.Div:
     failing_floor_val = THRESHOLDS["launch_failing"]
     detail_legend = chart_legend([
         (TEAL,   f"On Track (≥{threshold:.2f}, holding ≥{on_track_pct:.2f}% of initial)"),
-        (ORANGE, f"Needs Attention ({threshold * failing_floor_val:.2f}–{threshold:.2f}, or slipping)"),
+        (ORANGE, f"Needs Attention ({threshold * failing_floor_val:.2f} to {threshold:.2f}, or slipping)"),
         (BAR_RED, f"Failing (<{threshold * failing_floor_val:.2f} or down ≥{failing_drop_pct:.2f}% from start)"),
     ])
 
@@ -455,7 +459,7 @@ def register_callbacks(app) -> None:
         threshold = LAUNCH_BENCHMARK
 
         header_children = [
-            html.B(f"{sku} — {pname}"),
+            html.B(f"{sku} · {pname}"),
             " launched on ",
             html.B(str(launch_d.date())),
             ", ",

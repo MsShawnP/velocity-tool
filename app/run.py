@@ -42,9 +42,9 @@ app = Dash(
     external_stylesheets=[dbc.themes.BOOTSTRAP],
     suppress_callback_exceptions=True,
     meta_tags=[
-        {"name": "description", "content": "Eight decisions, from shelf defense to pricing power, worked on a 1.2M-row dataset."},
+        {"name": "description", "content": "Ten views, from portfolio health to data quality, on 1.3 million rows of synthetic scan data."},
         {"property": "og:title", "content": "Retail Velocity Decision Tool"},
-        {"property": "og:description", "content": "Eight decisions, from shelf defense to pricing power, worked on a 1.2M-row dataset."},
+        {"property": "og:description", "content": "Ten views, from portfolio health to data quality, on 1.3 million rows of synthetic scan data."},
         {"property": "og:type", "content": "website"},
         {"property": "og:url", "content": "https://velocity.lailarallc.com/"},
         {"property": "og:image", "content": "https://lailarallc.com/og/s/velocity.png"},
@@ -79,7 +79,7 @@ app.layout = wrap(
     tool_name="Velocity Tool",
     no_container=True,
     footer_note=(
-        "Demo — Cinderhaven Provisions is a fictional brand on a synthetic "
+        "Demo: Cinderhaven Provisions is a fictional brand on a synthetic "
         "dataset, built to demonstrate the tool. Three years of weekly scan "
         "data through 2025-12-27, 6 retail channels."
     ),

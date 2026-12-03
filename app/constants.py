@@ -147,7 +147,7 @@ DECISIONS = [
 ]
 DECISION_TITLES = {
     DECISIONS[0]: "Shelf Defense",
-    DECISIONS[1]: "Production Planning — Next 4 Weeks",
+    DECISIONS[1]: "Production Planning: Next 4 Weeks",
     DECISIONS[2]: "Promo ROI",
     DECISIONS[3]: "Distribution Expansion",
     DECISIONS[4]: "Distribution Pruning",
@@ -166,6 +166,16 @@ ALL_PHYSICAL_OR_AGG = [
     "Walmart", "Costco", "Whole Foods", "Kroger", "Sprouts",
     "Regional", "UNFI", "KeHE", "DTC",
 ]
+
+# Shown wherever a threshold is shown. No published source backs the numbers,
+# so none is cited.
+THRESHOLD_NOTE = (
+    "These thresholds are our settings for this synthetic demo, not any "
+    "retailer's published hurdle."
+)
+SYNTHETIC_NOTE = (
+    "Demo: Cinderhaven Provisions is a fictional brand and all data is synthetic."
+)
 
 RETAILER_THRESHOLDS = {
     "Walmart":     2.5,   # conventional grocery floor, condiment/sauce category

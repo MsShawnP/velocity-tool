@@ -207,7 +207,7 @@ def register_callbacks(app) -> None:
 
         title = DECISION_TITLES.get(decision, decision)
         return html.Div(
-            f"Decision mode: {title} — unknown mode index {idx}",
+            f"Decision mode: {title}, unknown mode index {idx}",
             style={"padding": "2rem", "color": GREY, "fontSize": "1.1rem"},
         )
 
@@ -240,7 +240,7 @@ def register_callbacks(app) -> None:
         if not product_line:
             return [], None
         pairs = get_skus_for_line(product_line)
-        options = [{"label": f"{sku} — {name}", "value": sku} for sku, name in pairs]
+        options = [{"label": f"{sku} · {name}", "value": sku} for sku, name in pairs]
         value = options[0]["value"] if options else None
         return options, value
 

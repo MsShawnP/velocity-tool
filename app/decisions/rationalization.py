@@ -40,8 +40,10 @@ from constants import (
     RED_FAINT,
     RETAILER_THRESHOLDS,
     TEAL,
+    THRESHOLD_NOTE,
 )
 from data import get_latest_week, get_rationalization_data
+from retailer_labels import in_sentence, label, slug
 
 
 # ============================================================
@@ -102,7 +104,7 @@ def layout(
     """Return the full Dash component tree for SKU Rationalization."""
     if retailer == "All Retailers":
         return empty_state(
-            "SKU Rationalization requires a specific retailer — each retailer has "
+            "SKU Rationalization requires a specific retailer: each retailer has "
             "a different velocity threshold, so portfolio-wide results would be "
             "misleading. Select a retailer from the dropdown above."
         )
@@ -114,17 +116,17 @@ def layout(
     except Exception as exc:
         return error_card(
             "SKU Rationalization query failed",
-            f"Could not load rationalization data for {retailer}: {exc}",
+            f"Could not load rationalization data for {in_sentence(retailer)}: {exc}",
         )
 
     caption_text = (
-        f"Retailer scope: {retailer}  |  Window: last 13 weeks  "
+        f"Retailer scope: {label(retailer)}  |  Window: last 13 weeks  "
         f"|  Velocity threshold for at-risk: {threshold:.2f} units/store/week  "
-        f"|  Most recent week: {latest}"
+        f"|  Most recent week: {latest}  |  {THRESHOLD_NOTE}"
     )
 
     if df.empty:
-        msg = f"No SKUs with recent activity at {retailer}"
+        msg = f"No SKUs with recent activity at {in_sentence(retailer)}"
         if product_line:
             msg += f" in {product_line}"
         return html.Div([
@@ -153,12 +155,12 @@ def layout(
         headline = (
             f"{n_low_margin} SKUs generate the bottom 20% of weekly gross margin "
             f"(≤ ${bottom_q:,.0f}/wk). {n_cut_candidates} of those are also below the "
-            f"{threshold:.2f} velocity threshold — these are clear discontinuation candidates."
+            f"{threshold:.2f} velocity threshold. These are clear discontinuation candidates."
         )
     else:
         headline = (
             f"{n_low_margin} SKUs sit in the bottom 20% by weekly gross margin, "
-            f"but none are also below the velocity threshold — pruning here would lose volume."
+            f"but none are also below the velocity threshold, so pruning here would lose volume."
         )
 
     # Insight
@@ -170,13 +172,13 @@ def layout(
             f"The {n_cut_candidates} discontinuation "
             f"candidate{'s' if n_cut_candidates != 1 else ''} "
             f"contribute{'s' if n_cut_candidates == 1 else ''} only "
-            f"${cut_margin:,}/week — discontinuing them frees resources "
+            f"${cut_margin:,}/week. Discontinuing them frees resources "
             f"for the {n_winners} winners."
         )
     else:
         insight = (
             f"${total_margin:,}/week total gross margin across {len(df)} SKUs. "
-            f"No clear discontinuation candidates — every low-margin SKU still "
+            f"No clear discontinuation candidates: every low-margin SKU still "
             f"pulls enough velocity to justify its shelf space."
         )
 
@@ -208,7 +210,7 @@ def layout(
     )
 
     # Excel export filename parts
-    safe_ret = retailer.lower().replace(" ", "_")
+    safe_ret = slug(retailer)
     safe_pl = (product_line or "all").lower().replace(" ", "_")
 
     return html.Div(
@@ -217,6 +219,12 @@ def layout(
         html.Div([
             html.H3(headline, className="dh-headline"),
             html.P(insight, className="dh-insight"),
+            html.P(
+                "Do not conclude that half of these SKUs should be cut: splitting at "
+                "the median puts close to half in the cut group and half in the winner "
+                "group at any retailer, and the replacement gain shown is not a forecast.",
+                className="dh-insight",
+            ),
             html.P(caption_text, className="dh-caption"),
             html.P(
                 f"Median velocity = {median_velocity:.2f}. Median margin/store-week = "
@@ -285,7 +293,7 @@ def _build_cut_tab(
     if cut_df.empty:
         return [
             html.Div(
-                "No SKUs landed in the Cut-candidate quadrant — every SKU is "
+                "No SKUs landed in the Cut-candidate quadrant: every SKU is "
                 "above at least one of the two medians. Switch to Portfolio "
                 "overview to see the full matrix.",
                 style={"padding": "1.5rem", "color": GREY, "fontSize": "1rem"},
@@ -302,7 +310,7 @@ def _build_cut_tab(
     children: list = []
 
     children.append(
-        html.H4("These SKUs have low velocity AND low margin — cut first",
+        html.H4("These SKUs have low velocity AND low margin: cut first",
                  style={"marginTop": "0.5rem"})
     )
 
@@ -325,7 +333,7 @@ def _build_cut_tab(
                 html.B(f"${total_cut_margin:,.0f}/week"), " across ",
                 html.B(f"{cut_slots:,}"), " shelf slots. At median Winner "
                 "performance, the same shelf space would earn ",
-                html.B(f"${projected_weekly:,.0f}/week"), " — a net ",
+                html.B(f"${projected_weekly:,.0f}/week"), ", a net ",
                 html.B(
                     f"{gain_or_loss} of ${abs(net_weekly):,.0f}/week "
                     f"(${abs(net_annual):,.0f}/year)",
@@ -604,7 +612,7 @@ def _build_portfolio_tab(
             html.Div(
                 [
                     html.H4(
-                        f"Bottom {n_show} SKUs by weekly margin — should they stay or go?",
+                        f"Bottom {n_show} SKUs by weekly margin: should they stay or go?",
                         style={"marginTop": "0"},
                     ),
                     html.Div(
@@ -613,13 +621,13 @@ def _build_portfolio_tab(
                             "Low total margin doesn't always mean cut. ",
                             html.Span("Low distribution", style={"color": CHICAGO, "fontWeight": "600"}),
                             " (navy) = strong per-store performance but too few doors to generate "
-                            "meaningful total margin — consider expanding distribution rather "
+                            "meaningful total margin, so consider expanding distribution rather "
                             "than cutting. ",
                             html.Span("Niche / slow", style={"color": ORANGE, "fontWeight": "600"}),
-                            " (orange) = low velocity but high margin per unit — selective "
+                            " (orange) = low velocity but high margin per unit, so selective "
                             "expansion may help. ",
                             html.Span("Cut candidates", style={"color": RED, "fontWeight": "600"}),
-                            " (red) have low velocity AND low margin — kill first. "
+                            " (red) have low velocity AND low margin: cut these first. "
                             f"Median velocity = {median_velocity:.2f} units/store/week, median "
                             f"margin per store-week = ${median_margin:.2f}.",
                         ],
