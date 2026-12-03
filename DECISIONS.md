@@ -270,3 +270,9 @@ schema.
 - Phones: bar labels sit above bars (`assets/phone_charts.js`, display only). Other charts scroll sideways, per the design system.
 - `dcc.Tabs` replaces `dbc.Tabs`, whose labels are blank on Dash 3.
 - Do not return `pdf.output()` directly: fpdf2 gives a bytearray and `dcc.send_bytes` rejects it.
+
+## 2026-12-03: How to prove no real name reaches a visitor
+
+- **Why:** Text checks said 0 while 73 names sat in hidden data.
+- **Scope:** Any check or test for real retailer or distributor names in this tool.
+- **Do not:** call the site clean from page text alone. Search the raw `/_dash-layout` and `/_dash-update-component` responses for all ten views and every retailer choice, plus the text of the Excel and PDF files. Do not put a real name in a dropdown value, a `dcc.Store` or an error message; use `retailer_labels.code` or `scrub`.

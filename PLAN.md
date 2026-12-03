@@ -231,3 +231,14 @@ dollar figures corrected; no NameError; AA contrast passes (once deployed).
 - Real data connectivity (productization decision, not portfolio decision)
 - New decision modes (9 is comprehensive enough)
 - Cache warming redesign (current pattern works)
+
+### 2026-12-03 — Labels, phone and page-data pass
+- [x] Headline, per-retailer counts, caveats, retailer labels, ten views
+- [x] Expansion factor, Production crash, forecast refresh (20,307)
+- [x] PDF button, tabs, By Store table, vanishing charts, phone bars, Promo dates
+- [x] No real retailer names in page data (tests put a name back and fail)
+- [ ] Look at the final phone layout (Promo, Pricing, Pruning)
+- [ ] Pruning headline join ("SKUs. across")
+- [ ] Desktop Pruning and Rationalization tables: can every row be reached?
+- [ ] PDF: long product names cut off
+- [ ] Blog post still carries the old figures (owner's call)
