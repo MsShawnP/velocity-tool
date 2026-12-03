@@ -11,7 +11,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from dash import Input, Output, callback_context, dcc, html, no_update
 
-from charts import apply_hbar_layout
+from charts import apply_hbar_layout, graph_style
 from components import (
     chart_legend,
     dashboard_layout,
@@ -294,7 +294,7 @@ def layout(
                 (CHICAGO,    f"Solid ({fmt_num(solid_floor)} to {fmt_num(strongest_floor)})"),
                 (CHICAGO_LT, f"Worth considering (< {fmt_num(solid_floor)})"),
             ]),
-            dcc.Graph(figure=fig, id="expansion-chart", responsive=True, style={"width": "100%"}),
+            dcc.Graph(figure=fig, id="expansion-chart", responsive=True, style=graph_style(fig)),
         ],
         footer=[
             html.Button(

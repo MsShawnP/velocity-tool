@@ -131,6 +131,28 @@ def apply_hbar_layout(
         )
 
 
+def graph_style(fig: go.Figure) -> dict:
+    """Style for dcc.Graph. Phones read the figure's own height from here.
+
+    On desktop the chart fills its column. On a phone the columns stack, so
+    there is no column height to fill and the chart would collapse to nothing.
+    """
+    labels_above = any(
+        a.xref == "paper" and a.x == 0 and a.yref == "y" for a in fig.layout.annotations
+    )
+    if labels_above:
+        # phone_charts.js stacks the labels, so only the value text needs room.
+        longest = max((len(str(t)) for tr in fig.data for t in (() if tr.text is None else tr.text)), default=0)
+        min_width = max(300, 200 + 7 * longest)
+    else:
+        min_width = 640
+    return {
+        "width": "100%",
+        "--chart-height": f"{fig.layout.height or 450:g}px",
+        "--chart-min-width": f"{min_width}px",
+    }
+
+
 def text_annotation(text: str, **kw) -> dict:
     return dict(
         text=text,

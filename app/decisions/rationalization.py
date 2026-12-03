@@ -12,11 +12,10 @@ from __future__ import annotations
 
 import pandas as pd
 import plotly.graph_objects as go
-import dash_bootstrap_components as dbc
 from dash import Input, Output, callback_context, dcc, html, no_update
 
 from calcs import classify_quadrant
-from charts import apply_hbar_layout
+from charts import apply_hbar_layout, graph_style
 from components import (
     chart_legend,
     empty_state,
@@ -248,10 +247,16 @@ def layout(
         html.Div(
             style={"flex": "1", "minHeight": "400px"},
             children=[
-                dbc.Tabs([
-                    dbc.Tab(label="Cut candidates", children=cut_tab_children),
-                    dbc.Tab(label="Portfolio overview", children=portfolio_tab_children),
-                ]),
+                dcc.Tabs(
+                    id="rationalization-tabs",
+                    value="rationalization-cut",
+                    mobile_breakpoint=0,
+                    className="view-tabs",
+                    children=[
+                        dcc.Tab(label="Cut candidates", value="rationalization-cut", children=cut_tab_children, className="view-tab", selected_className="view-tab--on"),
+                        dcc.Tab(label="Portfolio overview", value="rationalization-portfolio", children=portfolio_tab_children, className="view-tab", selected_className="view-tab--on"),
+                    ],
+                ),
             ],
         ),
         html.Div(className="dash-footer", children=[
@@ -440,12 +445,13 @@ def _build_cut_tab(
         id="rationalization-cut-grid",
     )
     children.append(html.Div(
-        style={"display": "flex", "gap": "1.5rem", "height": "calc(100vh - 420px)", "minHeight": "250px"},
+        className="tab-split",
+        style={"--split-height": "calc(100vh - 420px)", "--split-min": "250px"},
         children=[
-            html.Div([cut_grid], style={"flex": "1", "minWidth": "0", "overflow": "hidden"}),
+            html.Div([cut_grid], className="tab-col"),
             html.Div(
-                [dcc.Graph(figure=fig_cut, id="rationalization-cut-chart", responsive=True, style={"width": "100%"})],
-                style={"flex": "1", "minWidth": "0", "overflowY": "auto"},
+                [dcc.Graph(figure=fig_cut, id="rationalization-cut-chart", responsive=True, style=graph_style(fig_cut))],
+                className="tab-col tab-col--scroll",
             ),
         ],
     ))
@@ -606,9 +612,10 @@ def _build_portfolio_tab(
     fig.update_yaxes(categoryorder="array", categoryarray=bottom_labels)
 
     children.append(html.Div(
-        style={"display": "flex", "gap": "1.5rem", "height": "calc(100vh - 380px)", "minHeight": "250px"},
+        className="tab-split",
+        style={"--split-height": "calc(100vh - 380px)", "--split-min": "250px"},
         children=[
-            html.Div([grid], style={"flex": "1", "minWidth": "0", "overflow": "hidden"}),
+            html.Div([grid], className="tab-col"),
             html.Div(
                 [
                     html.H4(
@@ -637,9 +644,9 @@ def _build_portfolio_tab(
                         (ORANGE,   "Niche / slow (low velocity, high margin)"),
                         (BAR_RED,  "Cut candidate (below both medians)"),
                     ]),
-                    dcc.Graph(figure=fig, id="rationalization-portfolio-chart", responsive=True, style={"width": "100%"}),
+                    dcc.Graph(figure=fig, id="rationalization-portfolio-chart", responsive=True, style=graph_style(fig)),
                 ],
-                style={"flex": "1", "minWidth": "0", "overflowY": "auto"},
+                className="tab-col tab-col--scroll",
             ),
         ],
     ))

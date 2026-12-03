@@ -202,6 +202,11 @@ def make_grid(
             for col in df.columns
         ]
 
+    # A flexible column shrinks to nothing on a phone without a floor.
+    column_defs = [
+        {"minWidth": 180, **c} if "flex" in c else c for c in column_defs
+    ]
+
     use_auto_height = len(df) <= 100
 
     grid_options: dict[str, Any] = {
@@ -222,7 +227,7 @@ def make_grid(
         "columnDefs": column_defs,
         "dashGridOptions": grid_options,
         "style": style,
-        "className": "ag-theme-alpine",
+        "className": "ag-theme-alpine" if use_auto_height else "ag-theme-alpine grid-scroll",
     }
     defaults.update(kwargs)
     return dag.AgGrid(**defaults)

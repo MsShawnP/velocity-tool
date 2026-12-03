@@ -413,6 +413,6 @@ def build_pitch_pdf(
     safe_ret = slug(retailer)
     safe_pl = (product_line or "all").lower().replace(" ", "_")
     return {
-        "content": pdf.output(),
+        "content": bytes(pdf.output()),
         "filename": f"cinderhaven_pitch_{safe_ret}_{safe_pl}.pdf",
     }

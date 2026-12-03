@@ -262,3 +262,11 @@ schema.
 **Found, then fixed on the owner's word (2026-12-03):**
 - The baked production forecast uses an older seasonal window: the page showed 20,931 cases. The seven production files and the portfolio figure were refreshed from the live database: 20,307. Only the forecast columns moved. The sum is exactly 20,306.5, so one rounding rule (`calcs.sum_cases`) now serves every page.
 - Production with a product line picked fails: a "%" inside a SQL comment in `get_production_data` was read as a placeholder. Fixed, with a test that binds every product line in every filtered view.
+
+## 2026-12-03: Phone layout, and no real retailer names in page data
+
+- Real names were still sent to the browser as dropdown values, in a Promo store and in a Data Quality message. The browser now gets codes (`retailer_labels.code`); callbacks turn them back with `real`.
+- Tests for this must load the real page and assert it did: the first Promo test passed on an error page and proved nothing.
+- Phones: bar labels sit above bars (`assets/phone_charts.js`, display only). Other charts scroll sideways, per the design system.
+- `dcc.Tabs` replaces `dbc.Tabs`, whose labels are blank on Dash 3.
+- Do not return `pdf.output()` directly: fpdf2 gives a bytearray and `dcc.send_bytes` rejects it.

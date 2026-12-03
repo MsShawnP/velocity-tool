@@ -12,7 +12,7 @@ import plotly.graph_objects as go
 from dash import Input, Output, callback_context, dcc, html, no_update
 
 from calcs import sum_cases
-from charts import apply_hbar_layout, base_chart_layout
+from charts import apply_hbar_layout, base_chart_layout, graph_style
 from components import (
     chart_legend,
     dashboard_layout,
@@ -265,7 +265,7 @@ def layout(
                 "Weekly demand trend",
                 style={"marginTop": "1.5rem"},
             ),
-            dcc.Graph(figure=trend_fig, id="production-trend-chart", responsive=True, style={"width": "100%"}),
+            dcc.Graph(figure=trend_fig, id="production-trend-chart", responsive=True, style=graph_style(trend_fig)),
         ]
 
     # Excel export filename parts
@@ -304,7 +304,7 @@ def layout(
                 (RED,      f"Decelerating (trend < {decel_pct:+.2f}%)"),
                 (CHICAGO, f"Stable (±{accel_pct:.2f}%)"),
             ]),
-            dcc.Graph(figure=fig, id="production-chart", responsive=True, style={"width": "100%"}),
+            dcc.Graph(figure=fig, id="production-chart", responsive=True, style=graph_style(fig)),
         ] + trend_chart_elements,
         footer=[
             html.Button(

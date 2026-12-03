@@ -11,10 +11,9 @@ from __future__ import annotations
 
 import pandas as pd
 import plotly.graph_objects as go
-import dash_bootstrap_components as dbc
 from dash import Input, Output, callback_context, dcc, html, no_update
 
-from charts import apply_hbar_layout
+from charts import apply_hbar_layout, graph_style
 from components import (
     chart_legend,
     empty_state,
@@ -166,10 +165,16 @@ def layout(
             html.Div(
                 style={"flex": "1", "minHeight": "400px"},
                 children=[
-                    dbc.Tabs([
-                        dbc.Tab(label="By SKU", children=sku_tab_children),
-                        dbc.Tab(label="By Store", children=store_tab_children),
-                    ]),
+                    dcc.Tabs(
+                        id="pruning-tabs",
+                        value="pruning-sku",
+                        mobile_breakpoint=0,
+                        className="view-tabs",
+                        children=[
+                            dcc.Tab(label="By SKU", value="pruning-sku", children=sku_tab_children, className="view-tab", selected_className="view-tab--on"),
+                            dcc.Tab(label="By Store", value="pruning-store", children=store_tab_children, className="view-tab", selected_className="view-tab--on"),
+                        ],
+                    ),
                 ],
             ),
             dcc.Download(id="pruning-sku-download"),
@@ -344,9 +349,10 @@ def _build_sku_tab(
             (n_mild, "Mild"),
         ]),
         html.Div(
-            style={"display": "flex", "gap": "1.5rem", "height": "calc(100vh - 380px)", "minHeight": "300px"},
+            className="tab-split",
+            style={"--split-height": "calc(100vh - 380px)", "--split-min": "300px"},
             children=[
-                html.Div([grid], style={"flex": "1", "minWidth": "0", "overflow": "hidden"}),
+                html.Div([grid], className="tab-col"),
                 html.Div([
                     html.H4(chart_title, style={"marginTop": "0"}),
                     html.P(chart_caption, style={"color": GREY, "fontSize": "0.85rem"}),
@@ -355,8 +361,8 @@ def _build_sku_tab(
                         (ORANGE,   f"Concerning ({conc_pct:.2f}% to <{crit_pct:.2f}%)"),
                         (CHICAGO, f"Mild (<{conc_pct:.2f}%)"),
                     ]),
-                    dcc.Graph(figure=fig, id="pruning-sku-chart", responsive=True, style={"width": "100%"}),
-                ], style={"flex": "1", "minWidth": "0", "overflowY": "auto"}),
+                    dcc.Graph(figure=fig, id="pruning-sku-chart", responsive=True, style=graph_style(fig)),
+                ], className="tab-col tab-col--scroll"),
             ],
         ),
         html.Button(
@@ -485,7 +491,7 @@ def _build_store_tab(
             (n_conc, "Concerning"),
             (n_mild, "Mild"),
         ]),
-        html.Div([grid], style={"height": "calc(100vh - 380px)", "minHeight": "300px", "overflowY": "auto"}),
+        html.Div([grid], className="tab-grid"),
         html.Button(
             "Export By Store to Excel", id="pruning-store-export-btn", n_clicks=0,
             style={"padding": "0.4rem 1.2rem", "cursor": "pointer", "marginTop": "0.5rem"},
