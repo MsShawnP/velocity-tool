@@ -21,6 +21,7 @@ from constants import (
 )
 from components import error_card
 from data import get_promo_skus, get_product_lines, get_skus_for_line
+from retailer_labels import real
 from pitch_export import build_pitch_excel, build_pitch_pdf
 from decisions.portfolio_health import layout as portfolio_layout
 from decisions.shelf_defense import layout as shelf_layout
@@ -156,6 +157,12 @@ def register_callbacks(app) -> None:
         if decision == PORTFOLIO_HEALTH:
             return portfolio_layout()
 
+        # The browser holds codes, never real retailer names.
+        shelf_ret, prod_ret, promo_ret, exp_ret, prune_ret, rat_ret, price_ret = map(
+            real,
+            (shelf_ret, prod_ret, promo_ret, exp_ret, prune_ret, rat_ret, price_ret),
+        )
+
         idx = DECISIONS.index(decision) if decision in DECISIONS else 0
 
         triggered = ctx.triggered_id
@@ -223,7 +230,7 @@ def register_callbacks(app) -> None:
     def update_promo_skus(retailer: str):
         if not retailer:
             return ["All SKUs"], "All SKUs"
-        skus = get_promo_skus(retailer)
+        skus = get_promo_skus(real(retailer))
         options = ["All SKUs"] + skus
         return options, "All SKUs"
 
@@ -287,7 +294,7 @@ def register_callbacks(app) -> None:
     def update_pricing_skus(retailer: str, scope: str):
         if scope != "Specific SKU" or not retailer:
             return [], None
-        skus = get_promo_skus(retailer)
+        skus = get_promo_skus(real(retailer))
         value = skus[0] if skus else None
         return skus, value
 
@@ -300,7 +307,7 @@ def register_callbacks(app) -> None:
         prevent_initial_call=True,
     )
     def update_shelf_threshold(retailer: str):
-        return RETAILER_THRESHOLDS.get(retailer, 2.0)
+        return RETAILER_THRESHOLDS.get(real(retailer), 2.0)
 
     # ----------------------------------------------------------
     # f) Threshold defaults: Pruning
@@ -311,7 +318,7 @@ def register_callbacks(app) -> None:
         prevent_initial_call=True,
     )
     def update_pruning_threshold(retailer: str):
-        return RETAILER_THRESHOLDS.get(retailer, 2.0)
+        return RETAILER_THRESHOLDS.get(real(retailer), 2.0)
 
     # ----------------------------------------------------------
     # f2) Sync pitch-retailer with active mode's retailer
@@ -339,7 +346,7 @@ def register_callbacks(app) -> None:
             "pricing-retailer": pricing,
         }
         val = val_map.get(triggered)
-        if val and val in PHYSICAL_RETAILERS:
+        if val and real(val) in PHYSICAL_RETAILERS:
             return val
         return no_update
 
@@ -357,6 +364,7 @@ def register_callbacks(app) -> None:
         if not n_clicks or not retailer:
             return no_update
         product_line = None if product_line == "All" else product_line
+        retailer = real(retailer)
         threshold = RETAILER_THRESHOLDS.get(retailer, 2.0)
         try:
             info = build_pitch_excel(retailer, product_line, threshold)
@@ -380,6 +388,7 @@ def register_callbacks(app) -> None:
         if not n_clicks or not retailer:
             return no_update
         product_line = None if product_line == "All" else product_line
+        retailer = real(retailer)
         threshold = RETAILER_THRESHOLDS.get(retailer, 2.0)
         try:
             info = build_pitch_pdf(retailer, product_line, threshold)
