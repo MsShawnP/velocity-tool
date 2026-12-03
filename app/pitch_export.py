@@ -14,7 +14,15 @@ import pandas as pd
 from fpdf import FPDF
 
 from calcs import classify_launch, classify_quadrant, classify_shelf_status
-from constants import CHICAGO, GREY, LAUNCH_BENCHMARK, INK, TEXT_SEC
+from constants import (
+    CHICAGO,
+    GREY,
+    INK,
+    LAUNCH_BENCHMARK,
+    SYNTHETIC_NOTE,
+    TEXT_SEC,
+    THRESHOLD_NOTE,
+)
 from data import (
     get_latest_week,
     get_launch_data,
@@ -22,6 +30,7 @@ from data import (
     get_rationalization_data,
     get_shelf_defense_data,
 )
+from retailer_labels import label, slug
 
 
 def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
@@ -159,17 +168,20 @@ def build_pitch_excel(
         writer.sheets["Summary"] = ws
         ws.set_column("A:A", 30)
         ws.set_column("B:B", 40)
-        ws.write("A1", "Cinderhaven Provisions — Retailer Pitch", title_fmt)
+        ws.write("A1", "Cinderhaven Provisions: Retailer Pitch", title_fmt)
+        ws.write("A2", SYNTHETIC_NOTE, subtitle_fmt)
         ws.write("A3", "Retailer", subtitle_fmt)
-        ws.write("B3", retailer)
+        ws.write("B3", label(retailer))
         ws.write("A4", "Product Line", subtitle_fmt)
         ws.write("B4", product_line or "All")
-        ws.write("A5", "Delisting Threshold", subtitle_fmt)
+        ws.write("A5", "Threshold (our setting)", subtitle_fmt)
         ws.write("B5", f"{threshold:.2f} units/store/week")
         ws.write("A6", "Most Recent Week", subtitle_fmt)
         ws.write("B6", data["latest"])
         ws.write("A7", "Export Date", subtitle_fmt)
         ws.write("B7", date.today().isoformat())
+
+        ws.write("A8", THRESHOLD_NOTE, subtitle_fmt)
 
         row = 9
         if not data["shelf"].empty:
@@ -238,7 +250,7 @@ def build_pitch_excel(
         if not data["launch"].empty:
             _write_sheet("Launch Health", _display_launch(data["launch"]))
 
-    safe_ret = retailer.lower().replace(" ", "_")
+    safe_ret = slug(retailer)
     safe_pl = (product_line or "all").lower().replace(" ", "_")
     return {
         "content": buf.getvalue(),
@@ -346,10 +358,13 @@ def build_pitch_pdf(
     pdf.ln(4)
 
     # -- Summary --
-    pdf.kv_line("Retailer:", retailer)
+    pdf.kv_line("Retailer:", label(retailer))
     pdf.kv_line("Product Line:", product_line or "All")
-    pdf.kv_line("Delisting Threshold:", f"{threshold:.2f} units/store/week")
+    pdf.kv_line("Threshold (our setting):", f"{threshold:.2f} units/store/week")
     pdf.kv_line("Most Recent Week:", data["latest"])
+    pdf.set_font("Helvetica", "I", 9)
+    pdf.cell(0, 6, SYNTHETIC_NOTE, new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, THRESHOLD_NOTE, new_x="LMARGIN", new_y="NEXT")
     pdf.ln(6)
 
     # -- Portfolio health --
@@ -374,7 +389,7 @@ def build_pitch_pdf(
     # -- Production Planning table --
     if not data["production"].empty:
         pdf.add_page()
-        pdf.section_title("Production Planning — Next 4 Weeks")
+        pdf.section_title("Production Planning: Next 4 Weeks")
         prod_display = _display_production(data["production"])
         widths = [22, 55, 18, 28, 28, 38, 22, 27]
         pdf.add_table(prod_display, widths)
@@ -395,7 +410,7 @@ def build_pitch_pdf(
         widths = [25, 55, 30, 25, 30, 30, 30]
         pdf.add_table(launch_display, widths)
 
-    safe_ret = retailer.lower().replace(" ", "_")
+    safe_ret = slug(retailer)
     safe_pl = (product_line or "all").lower().replace(" ", "_")
     return {
         "content": pdf.output(),

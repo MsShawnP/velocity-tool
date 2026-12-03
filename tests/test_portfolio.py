@@ -242,7 +242,7 @@ class TestRiskCardEmptyState:
         card = _risk_card("Launch Health", 0, 0, "#c00", "No SKUs launched.", "launch")
         # children: [title, count, subtitle, detail]
         count_div, subtitle_div = card.children[1], card.children[2]
-        assert count_div.children == "—"
+        assert count_div.children == "n/a"
         assert "0 of 0" not in subtitle_div.children
         assert subtitle_div.children == "None to track"
 

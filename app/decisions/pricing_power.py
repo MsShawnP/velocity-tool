@@ -41,6 +41,7 @@ from constants import (
     WHITE,
 )
 from data import get_pricing_data
+from retailer_labels import in_sentence, label, slug
 
 
 # ============================================================
@@ -103,14 +104,14 @@ def layout(
     except Exception as exc:
         return error_card(
             "Pricing Power query failed",
-            f"Could not load pricing data for {retailer}: {exc}",
+            f"Could not load pricing data for {in_sentence(retailer)}: {exc}",
         )
 
     scope_is_sku = scope == "Specific SKU" and effective_sku
     showing_fallback = scope_is_sku and len(df) > 1
 
     if df.empty:
-        msg = f"No SKUs with valid baseline + promo data at {retailer}"
+        msg = f"No SKUs with valid baseline + promo data at {in_sentence(retailer)}"
         if effective_sku:
             msg += f" / {effective_sku}"
         if effective_pl:
@@ -128,19 +129,19 @@ def layout(
     if len(high_sensitivity) > 0:
         headline = (
             f"{len(high_sensitivity)} of {n_total} SKUs show high price sensitivity "
-            f"(elasticity > 5) — these benefit most from promotions. "
+            f"(elasticity > 5). These benefit most from promotions. "
             f"{len(low_sensitivity)} show low sensitivity and may have pricing power "
             f"to raise margins."
         )
     else:
         headline = (
-            f"Across {n_total} SKUs at {retailer}, "
-            f"{len(low_sensitivity)} show low price sensitivity — discounts barely move "
+            f"Across {n_total} SKUs at {in_sentence(retailer)}, "
+            f"{len(low_sensitivity)} show low price sensitivity: discounts barely move "
             f"velocity, suggesting room to raise margins."
         )
 
     # Caption
-    caption_parts = [f"Retailer: {retailer}"]
+    caption_parts = [f"Retailer: {label(retailer)}"]
     if effective_sku:
         caption_parts.append(f"SKU: {effective_sku}")
     if effective_pl:
@@ -163,20 +164,20 @@ def layout(
     if n_stop + n_backfired > 0:
         insight = (
             f"{n_stop + n_backfired} SKU{'s' if n_stop + n_backfired != 1 else ''} "
-            f"should stop being promoted — discounts erode margin without "
+            f"should stop being promoted: discounts erode margin without "
             f"lasting lift. Redirect that trade spend to the "
             f"{n_promote_again} with proven elasticity."
         )
     elif len(low_sensitivity) > 0:
         insight = (
             f"{len(low_sensitivity)} SKU{'s' if len(low_sensitivity) != 1 else ''} "
-            f"barely respond to discounts (elasticity ≤ 1.5) — "
+            f"barely respond to discounts (elasticity ≤ 1.5): "
             f"these can likely absorb a price increase without losing volume."
         )
     else:
         insight = (
             f"Average elasticity of {avg_elast:.1f} across {n_total} SKUs. "
-            f"All show meaningful price sensitivity — promotions are "
+            f"All show meaningful price sensitivity: promotions are "
             f"an effective lever for this portfolio."
         )
 
@@ -189,9 +190,9 @@ def layout(
         html.B("Promote again", style={"color": TEAL}),
         f" = positive lift + recovery ≥ {full_pct:.2f}%. ",
         html.B("Promote cautiously", style={"color": ORANGE}),
-        f" = positive lift + recovery {slow_pct:.2f}–{full_pct:.2f}% (some sales borrowed). ",
+        f" = positive lift + recovery {slow_pct:.2f}% to {full_pct:.2f}% (some sales borrowed). ",
         html.B("Stop promoting", style={"color": RED}),
-        f" = positive lift + recovery < {slow_pct:.2f}% (shoppers learned to wait — net negative). ",
+        f" = positive lift + recovery < {slow_pct:.2f}% (shoppers learned to wait, net negative). ",
         html.B("Promo backfired", style={"color": DARK_RED}),
         " = elasticity < 0, velocity dropped during the promo (overrides recovery).",
     ]
@@ -222,7 +223,7 @@ def layout(
          "valueFormatter": {"function": "d3.format(',.2f')(params.value) + '%'"}},
         {"field": "# Promos", "headerName": "# Promos", "sortable": True, "filter": "agNumberColumnFilter", "width": 100},
         {"field": "Elasticity", "headerName": "Elasticity", "sortable": True, "filter": "agNumberColumnFilter",
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format('+.2f')(params.value)"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format('+.2f')(params.value)"}},
         {"field": "Outcome", "headerName": "Outcome", "sortable": True, "filter": True, "width": 150},
     ]
 
@@ -331,19 +332,19 @@ def layout(
         fig,
         labels=top_labels,
         height=max(420, 38 * n_show + 120),
-        x_title="Elasticity (% lift per 1% of discount — negative means velocity dropped)",
+        x_title="Elasticity (% lift per 1% of discount, negative means velocity dropped)",
     )
     fig.update_yaxes(categoryorder="array", categoryarray=top_labels)
 
     # Excel export filename parts
-    safe_ret = retailer.lower().replace(" ", "_")
+    safe_ret = slug(retailer)
     safe_scope = (effective_sku or effective_pl or "all").lower().replace(" ", "_")
 
     # Fallback banner when specific SKU had no promo data
     fallback_banner = []
     if showing_fallback:
         fallback_banner = [html.Div(
-            f"No promo data found for {effective_sku} — showing portfolio-wide view instead.",
+            f"No promo data found for {effective_sku}. Showing portfolio-wide view instead.",
             style={
                 "backgroundColor": ORANGE_FAINT, "color": ORANGE,
                 "padding": "0.6rem 1rem", "borderRadius": "4px",
@@ -357,6 +358,12 @@ def layout(
         header=fallback_banner + [
             html.H3(headline, className="dh-headline"),
             html.P(insight, className="dh-insight"),
+            html.P(
+                "Do not conclude that discounts hurt sales, or that prices can go up: "
+                "the sales changes here are small and look like random noise in "
+                "synthetic data.",
+                className="dh-insight",
+            ),
             html.P(caption_text, className="dh-caption"),
             html.Div(
                 [

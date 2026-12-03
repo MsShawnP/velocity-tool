@@ -40,6 +40,7 @@ from constants import (
     THRESHOLDS,
 )
 from data import get_promo_roi_data, get_promo_weekly_velocity
+from retailer_labels import in_sentence, label, slug
 
 
 # ============================================================
@@ -80,7 +81,7 @@ def layout(
         sku_filter = None
 
     # Caption
-    caption_parts = [f"Retailer: {retailer}"]
+    caption_parts = [f"Retailer: {label(retailer)}"]
     if sku_filter:
         caption_parts.append(f"SKU: {sku_filter}")
     caption_parts.append(
@@ -93,15 +94,15 @@ def layout(
     except Exception as exc:
         return error_card(
             "Promo ROI query failed",
-            f"Could not load promo ROI data for {retailer}: {exc}",
+            f"Could not load promo ROI data for {in_sentence(retailer)}: {exc}",
         )
 
     if df.empty:
-        msg = f"No promotions found for {retailer}"
+        msg = f"No promotions found for {in_sentence(retailer)}"
         if sku_filter:
             msg += f" / {sku_filter}"
         if n_excluded:
-            msg += f" ({n_excluded} excluded — insufficient pre-promo scan data)"
+            msg += f" ({n_excluded} excluded, insufficient pre-promo scan data)"
         return empty_state(msg + ".")
 
     df = df.dropna(subset=["baseline_v", "promo_v"])
@@ -121,7 +122,7 @@ def layout(
 
     if n_excluded:
         caption_parts.append(
-            f"{n_excluded} promo(s) excluded — no baseline scan data"
+            f"{n_excluded} promo(s) excluded, no baseline scan data"
         )
     caption_text = "  |  ".join(caption_parts)
 
@@ -146,18 +147,18 @@ def layout(
     # Headline
     if n_strong >= n_marginal + n_negative:
         headline = (
-            f"{n_strong} of {n_total} promos at {retailer} delivered "
+            f"{n_strong} of {n_total} promos at {in_sentence(retailer)} delivered "
             f"strong ROI (>{roi_strong_pct:.2f}%)."
         )
     elif n_negative > 0:
         headline = (
-            f"Only {n_strong} of {n_total} promos at {retailer} delivered "
-            f"strong ROI — {n_marginal} were marginal and {n_negative} lost money."
+            f"Only {n_strong} of {n_total} promos at {in_sentence(retailer)} delivered "
+            f"strong ROI. {n_marginal} were marginal and {n_negative} lost money."
         )
     else:
         headline = (
             f"{n_strong} strong + {n_marginal} marginal of {n_total} promos "
-            f"at {retailer}. None lost money."
+            f"at {in_sentence(retailer)}. None lost money."
         )
 
     # Insight
@@ -166,13 +167,13 @@ def layout(
         insight = (
             f"These {n_total} promos generated ${total_incr:,.0f} in incremental "
             f"margin against ${total_cost:,.0f} in markdown. "
-            f"{n_negative} promo{'s' if n_negative != 1 else ''} lost money — "
-            f"consider reallocating that spend to the {n_strong} that delivered."
+            f"{n_negative} promo{'s' if n_negative != 1 else ''} lost money. "
+            f"Consider reallocating that spend to the {n_strong} that delivered."
         )
     else:
         insight = (
             f"${total_incr:,.0f} in incremental margin on ${total_cost:,.0f} "
-            f"in promo markdown — a net return of ${net:,.0f}. "
+            f"in promo markdown, a net return of ${net:,.0f}. "
             f"Average lift was {avg_lift:.1f}% across {n_total} promos."
         )
 
@@ -202,20 +203,20 @@ def layout(
             else:
                 color = RED
             ret_rows.append(html.Tr([
-                html.Td(r["retailer"], style={"fontWeight": "600"}),
+                html.Td(label(r["retailer"]), style={"fontWeight": "600"}),
                 html.Td(str(int(r["promos"]))),
                 html.Td(f"{r['avg_lift']:+.1f}%"),
                 html.Td(f"${r['total_incr']:,.0f}"),
                 html.Td(f"${r['total_cost']:,.0f}"),
                 html.Td(
-                    f"{roi_val:+.1f}%" if pd.notna(roi_val) else "—",
+                    f"{roi_val:+.1f}%" if pd.notna(roi_val) else "n/a",
                     style={"color": color, "fontWeight": "600"},
                 ),
             ]))
         retailer_breakdown = [
             html.H4("Per-retailer breakdown", style={"marginTop": "1rem", "marginBottom": "0.5rem"}),
             html.P(
-                "Each retailer's promos measured independently — velocities are "
+                "Each retailer's promos measured independently: velocities are "
                 "not blended across different store bases.",
                 style={"color": GREY, "fontSize": "0.85rem", "marginBottom": "0.5rem"},
             ),
@@ -237,7 +238,7 @@ def layout(
         html.B("Strong", style={"color": TEAL}),
         f" (>{roi_strong_pct:.2f}%) = incremental margin more than double the markdown. ",
         html.B("Marginal", style={"color": ORANGE}),
-        f" (0–{roi_strong_pct:.2f}%) = margin covered the markdown, modest return. ",
+        f" (0% to {roi_strong_pct:.2f}%) = margin covered the markdown, modest return. ",
         html.B("Negative", style={"color": RED}),
         " (<0%) = lost money. Baseline = 4 weeks pre-promo at the same retailer.",
     ]
@@ -278,15 +279,15 @@ def layout(
         {"field": "Promo", "headerName": "Promo", "sortable": True, "filter": "agNumberColumnFilter", "width": 80,
          "valueFormatter": {"function": "d3.format(',.2f')(params.value)"}},
         {"field": "Lift %", "headerName": "Lift %", "sortable": True, "filter": "agNumberColumnFilter", "width": 80,
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format('+.2f')(params.value) + '%'"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format('+.2f')(params.value) + '%'"}},
         {"field": "Dip %", "headerName": "Dip %", "sortable": True, "filter": "agNumberColumnFilter", "width": 80,
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format('+.2f')(params.value) + '%'"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format('+.2f')(params.value) + '%'"}},
         {"field": "Incr. margin $", "headerName": "Incr. margin $", "sortable": True, "filter": "agNumberColumnFilter", "width": 120,
-         "valueFormatter": {"function": "params.value == null ? '—' : '$' + d3.format(',.2f')(params.value)"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : '$' + d3.format(',.2f')(params.value)"}},
         {"field": "Markdown $", "headerName": "Markdown $", "sortable": True, "filter": "agNumberColumnFilter", "width": 110,
-         "valueFormatter": {"function": "params.value == null ? '—' : '$' + d3.format(',.2f')(params.value)"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : '$' + d3.format(',.2f')(params.value)"}},
         {"field": "ROI %", "headerName": "ROI %", "sortable": True, "filter": "agNumberColumnFilter", "width": 80,
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format('+.2f')(params.value) + '%'"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format('+.2f')(params.value) + '%'"}},
         {"field": "Tier", "headerName": "Tier", "sortable": True, "filter": True, "width": 120},
     ]
 
@@ -380,7 +381,7 @@ def layout(
     default_promo = df_d["label"].iloc[0] if not df_d.empty else None
 
     # Excel export filename parts
-    safe_ret = retailer.lower().replace(" ", "_")
+    safe_ret = slug(retailer)
     safe_sku = (sku_filter or "all").lower()
 
     # Assemble the full component tree
@@ -388,6 +389,12 @@ def layout(
         header=[
             html.H3(headline, className="dh-headline"),
             html.P(insight, className="dh-insight"),
+            html.P(
+                "Do not conclude that promotions fail for this brand: discounts in "
+                "this synthetic data barely change sales, so nearly every promo "
+                "shows a loss.",
+                className="dh-insight",
+            ),
             html.P(caption_text, className="dh-caption"),
             html.Div(
                 [
@@ -410,12 +417,12 @@ def layout(
             html.H4("Best and worst promos by return on spend", style={"marginTop": "0"}),
             html.P(
                 f"Bars colored teal = strong ROI (>{roi_strong_pct:.2f}%), "
-                f"orange = marginal (0–{roi_strong_pct:.2f}%), red = negative.",
+                f"orange = marginal (0% to {roi_strong_pct:.2f}%), red = negative.",
                 style={"color": GREY, "fontSize": "0.85rem"},
             ),
             chart_legend([
                 (TEAL,   f"Strong ROI (>{roi_strong_pct:.2f}%)"),
-                (ORANGE, f"Marginal ROI (0–{roi_strong_pct:.2f}%)"),
+                (ORANGE, f"Marginal ROI (0% to {roi_strong_pct:.2f}%)"),
                 (BAR_RED, "Negative ROI (<0%)"),
             ]),
             *chart_children,

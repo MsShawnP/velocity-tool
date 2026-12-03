@@ -12,6 +12,9 @@ COPY app/ .
 # Without this, the app silently falls back to live Postgres for every view.
 COPY data/baked_views /data/baked_views
 
+# retailer_labels.py resolves its map to /reference in-image.
+COPY reference/retailer_display_labels.json /reference/retailer_display_labels.json
+
 EXPOSE 8080
 
 CMD ["gunicorn", "run:server", \

@@ -49,19 +49,19 @@ def layout() -> html.Div:
     # Headline
     if passed == total:
         headline = (
-            f"All {total} data contract checks pass — your dataset is healthy "
+            f"All {total} data contract checks pass. Your dataset is healthy "
             f"and ready for analysis."
         )
         headline_color = TEAL
     elif passed >= total - 2:
         headline = (
-            f"{passed} of {total} checks pass — minor issues detected. "
+            f"{passed} of {total} checks pass. Minor issues detected. "
             f"Review the failing checks below."
         )
         headline_color = ORANGE
     else:
         headline = (
-            f"Only {passed} of {total} checks pass — significant data issues "
+            f"Only {passed} of {total} checks pass. Significant data issues "
             f"may affect analysis accuracy."
         )
         headline_color = RED
@@ -74,7 +74,7 @@ def layout() -> html.Div:
         f"({summary['min_date']} to {summary['max_date']}), "
         f"covering {summary['n_skus']} SKUs across "
         f"{summary['n_stores']:,} stores and {summary['n_retailers']} retailers. "
-        f"{summary['total_scans']:,} scan records total — "
+        f"{summary['total_scans']:,} scan records total, "
         f"{zero_pct:.1f}% zero-velocity, {null_pct:.1f}% null."
     )
 
@@ -163,6 +163,12 @@ def layout() -> html.Div:
             html.H3(headline, className="dh-headline",
                      style={"color": headline_color}),
             html.P(insight, className="dh-insight"),
+            html.P(
+                "Do not conclude that every SKU sold every week: the data has no "
+                "zero-sale rows and some store weeks are missing, so slow SKUs can look "
+                "faster than they are.",
+                className="dh-insight",
+            ),
             html.P(caption_text, className="dh-caption"),
             html.Div(
                 [

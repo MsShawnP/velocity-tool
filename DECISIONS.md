@@ -249,3 +249,16 @@ schema.
 **Why:** The launch view lists SKUs whose first `authorized_date` falls within 364 days of the latest week (2025-12-27). The platform's canonical record says the whole distribution book was authorized at t0 in 2023, with none in 2024. The 49 authorizations in 2025 are Void Finder inserts for existing SKUs, not new ones (CINDERHAVEN_CANONICAL.md, Authorizations). So no SKU's first authorization falls in the window, and the live query would also return nothing. The page already says so: "No SKUs have launched in the last 52 weeks." Falling through to the live query would add a database round trip for the same answer. The category-benchmark fix was different, because there the bake was stale and the live table now has rows.
 
 **Verified live, 2026-11-30, after `152d5d1` deployed:** the portfolio overview at velocity.lailarallc.com shows "vs. Category Avg −11.8%", and Launch Health shows "None to track".
+
+## 2026-12-03: Headline, labels and caveats (owner)
+
+**Decisions (owner):** The headline reads "28 of 50 SKUs are below a threshold at one or more retailers", with counts per retailer. The $11,864 stays at wholesale and the page states both windows (8-week count, 13-week dollars). Thresholds are our settings; commit 2a35da8 says "industry" but names no source, so none is cited. The "vs. Category Avg" figure is gone from every view. Retailer labels come from Void Finder main (`reference/retailer_display_labels.json`). Five results are described, not fixed: Promo ROI, Pricing Power, Rationalization, Production, zero-sale weeks.
+
+**Calls made here, for review:**
+- "vs. Category Avg" sat in Portfolio, Shelf Defense (card, sentence, two chart lines) and Production. All rest on the same made-up factors, so all were removed. The deploy still seeds the table.
+- The same A/B/C key mistake was in the Data Quality tier check, so it was fixed with Expansion. Data Quality goes from 11 to 12 of 13.
+- Expansion snapshots are rescored on load, not rebaked.
+
+**Found, not fixed (needs an owner call):**
+- The baked production forecast uses an older seasonal window: the page shows 20,931 cases, the current code on the live database gives 20,307.
+- Production with a product line picked fails: a "%" inside a SQL comment in `get_production_data` is read as a placeholder.

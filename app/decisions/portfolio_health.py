@@ -9,8 +9,6 @@ from __future__ import annotations
 
 from dash import html
 
-import pandas as pd
-
 from components import error_card, metric_card
 from constants import (
     BAR_RED,
@@ -19,11 +17,13 @@ from constants import (
     ORANGE,
     RED,
     TEAL,
+    THRESHOLD_NOTE,
 )
 from data import (
-    get_category_benchmark,
     get_portfolio_summary,
+    get_shelf_risk_by_retailer,
 )
+from retailer_labels import label as retailer_label
 
 
 def _risk_card(
@@ -37,11 +37,11 @@ def _risk_card(
     """Single risk-indicator card. Shows count / total with a color accent.
 
     When ``total`` is 0 (e.g. no active launches to track) the card shows a
-    neutral em-dash and an empty-state subtitle instead of a red ``0 of 0
+    neutral "n/a" and an empty-state subtitle instead of a red ``0 of 0
     SKUs (0%)``, which reads as a broken/unfinished panel.
     """
     if total == 0:
-        count_display, count_color, subtitle = "—", GREY, "None to track"
+        count_display, count_color, subtitle = "n/a", GREY, "None to track"
     else:
         pct = round(count / total * 100)
         count_display, count_color = f"{count}", color
@@ -106,6 +106,19 @@ def _status_bar(
     ])
 
 
+def _dollar_sentence(revenue: float, share_pct: float | None) -> str:
+    """One sentence saying what the weekly dollars cover and over what window."""
+    share = (
+        f", {share_pct:.1f}% of wholesale sales across the retailers"
+        if share_pct is not None else ""
+    )
+    return (
+        f"Those SKUs sell ${revenue:,.0f} a week at wholesale at the retailers "
+        f"where they fall short{share}. The SKU count uses the last 8 weeks; "
+        f"the dollars are a 13-week average."
+    )
+
+
 def layout() -> html.Div:
     """Return the full Dash component tree for the Portfolio Health overview."""
     try:
@@ -130,10 +143,10 @@ def layout() -> html.Div:
 
     # Spell out what the attention count is made of, so it visibly reconciles
     # with the dollarized headline's at-risk SKU count instead of reading as
-    # an off-by-one typo (e.g. "29 items ... (28 at delisting risk, 1 ...)").
+    # an off-by-one typo (e.g. "29 items ... (28 below a threshold, 1 ...)").
     attention_parts = []
     if s["shelf_at_risk"]:
-        attention_parts.append(f"{s['shelf_at_risk']} at delisting risk")
+        attention_parts.append(f"{s['shelf_at_risk']} below a threshold")
     if s["prod_decelerating"]:
         attention_parts.append(f"{s['prod_decelerating']} decelerating")
     if s["launches_failing"]:
@@ -145,35 +158,33 @@ def layout() -> html.Div:
     # headline count can't drift from the Shelf Risk card.
     n_risk = s["shelf_at_risk"]
     risk_revenue = s.get("shelf_at_risk_revenue", 0.0)
+    risk_lines: list[str] = [THRESHOLD_NOTE]
     if n_risk and risk_revenue > 0:
         headline = (
-            f"{n_risk} SKUs below the delisting threshold — "
-            f"${risk_revenue:,.0f}/week of shelf revenue at risk."
+            f"{n_risk} of {s['total_skus']} SKUs are below a threshold at one "
+            f"or more retailers."
         )
+        by_ret = get_shelf_risk_by_retailer()
+        risk_lines = [
+            "Below threshold by retailer: "
+            + "; ".join(f"{retailer_label(r)} {n} of {t}" for r, n, t in by_ret["counts"])
+            + ". One SKU can be below at several retailers.",
+            _dollar_sentence(risk_revenue, by_ret["share_pct"]),
+            THRESHOLD_NOTE,
+        ]
         subhead = (
             f"{inventory_line} {attention_items} items need attention this "
-            f"week ({attention_breakdown}) — drill into a decision area below."
+            f"week ({attention_breakdown}). Drill into a decision area below."
         )
     elif attention_items > 0:
         headline = inventory_line
         subhead = (
             f"{attention_items} items need attention this week "
-            f"({attention_breakdown}) — drill into a decision area below."
+            f"({attention_breakdown}). Drill into a decision area below."
         )
     else:
         headline = inventory_line
-        subhead = "All clear this week — portfolio is running healthy."
-
-    # Category benchmark (portfolio-wide)
-    try:
-        bench_df = get_category_benchmark("Walmart")
-    except Exception:
-        bench_df = pd.DataFrame()
-    bench_vs_pct = None
-    if not bench_df.empty and "vs_category_pct" in bench_df.columns:
-        valid = bench_df.dropna(subset=["vs_category_pct"])
-        if not valid.empty:
-            bench_vs_pct = valid["vs_category_pct"].mean()
+        subhead = "All clear this week. The portfolio is running healthy."
 
     kpi_cards = [
         html.Div(
@@ -200,11 +211,6 @@ def layout() -> html.Div:
             className="dh-metric",
         ),
     ]
-    if pd.notna(bench_vs_pct):
-        kpi_cards.append(html.Div(
-            metric_card("vs. Category Avg", f"{bench_vs_pct:+.1f}%"),
-            className="dh-metric",
-        ))
     kpi_row = html.Div(kpi_cards, className="dh-metrics")
 
     shelf_total = s["shelf_at_risk"] + s["shelf_warning"] + (
@@ -217,7 +223,7 @@ def layout() -> html.Div:
             s["shelf_at_risk"],
             shelf_total,
             RED,
-            (f"{s['shelf_at_risk']} at risk of delisting, "
+            (f"{s['shelf_at_risk']} below a threshold at one or more retailers, "
              f"{s['shelf_warning']} in warning zone"),
             "shelf",
         ),
@@ -226,7 +232,7 @@ def layout() -> html.Div:
             s["prod_decelerating"],
             s["total_skus"],
             RED,
-            (f"{s['prod_decelerating']} slowing — may need "
+            (f"{s['prod_decelerating']} slowing, may need "
              "production adjustment"),
             "production-decel",
         ),
@@ -235,7 +241,7 @@ def layout() -> html.Div:
             s["prod_accelerating"],
             s["total_skus"],
             TEAL,
-            (f"{s['prod_accelerating']} gaining velocity — "
+            (f"{s['prod_accelerating']} gaining velocity, "
              "check supply can keep up"),
             "production-accel",
         ),
@@ -248,7 +254,7 @@ def layout() -> html.Div:
              f"{s['launches_attention']} need attention, "
              f"{s['launches_failing']} failing")
             if s["launches_total"]
-            else "No SKUs launched in the last 52 weeks.",
+            else "No SKUs launched in the last 52 weeks. This view is empty on purpose.",
             "launch",
         ),
     ], className="ph-risk-row")
@@ -272,6 +278,7 @@ def layout() -> html.Div:
         className="ph-layout",
         children=[
             html.H3(headline, className="dh-headline"),
+            *[html.P(t, className="ph-subhead") for t in risk_lines],
             html.P(subhead, className="ph-subhead"),
             html.P(caption, className="dh-caption"),
             kpi_row,

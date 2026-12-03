@@ -25,7 +25,6 @@ from components import (
     status_legend,
 )
 from constants import (
-    BENCHMARK_REF,
     GREY,
     INK,
     ORANGE,
@@ -36,14 +35,15 @@ from constants import (
     SHELF_STATUS_COLORS,
     TEAL,
     THRESHOLDS,
+    THRESHOLD_NOTE,
     TREND_PALETTE,
 )
 from data import (
-    get_category_benchmark,
     get_latest_week,
     get_shelf_defense_data,
     get_weekly_velocity_trend,
 )
+from retailer_labels import in_sentence, label, slug
 
 
 # ============================================================
@@ -62,11 +62,11 @@ def layout(
     except Exception as exc:
         return error_card(
             "Shelf Defense query failed",
-            f"Could not load shelf defense data for {retailer}: {exc}",
+            f"Could not load shelf defense data for {in_sentence(retailer)}: {exc}",
         )
 
     if df.empty:
-        msg = f"No SKUs with recent activity at {retailer}"
+        msg = f"No SKUs with recent activity at {in_sentence(retailer)}"
         if product_line:
             msg += f" in {product_line}"
         return empty_state(msg + ".")
@@ -76,49 +76,19 @@ def layout(
     n_warn = int((df["status"] == "Warning").sum())
     n_safe = int((df["status"] == "Safe").sum())
 
-    # Category benchmark context
-    bench_df = get_category_benchmark(retailer, product_line)
-    bench_context = ""
-    bench_avg = None
-    bench_vs_pct = None
-    if not bench_df.empty and "category_avg" in bench_df.columns:
-        row = bench_df.iloc[0] if len(bench_df) == 1 else bench_df
-        if len(bench_df) == 1:
-            bench_avg = row.get("category_avg")
-            bench_vs_pct = row.get("vs_category_pct")
-            cat_name = row.get("category", "category")
-            if pd.notna(bench_avg) and pd.notna(bench_vs_pct):
-                direction = "above" if bench_vs_pct > 0 else "below"
-                bench_context = (
-                    f" The {cat_name} category averages "
-                    f"{bench_avg:.2f} units/store/week — Cinderhaven is "
-                    f"{abs(bench_vs_pct):.1f}% {direction}."
-                )
-        else:
-            # Multiple product lines — compute weighted average
-            valid = bench_df.dropna(subset=["category_avg", "vs_category_pct"])
-            if not valid.empty:
-                bench_avg = valid["category_avg"].mean()
-                bench_vs_pct = valid["vs_category_pct"].mean()
-                direction = "above" if bench_vs_pct > 0 else "below"
-                bench_context = (
-                    f" Across categories, Cinderhaven averages "
-                    f"{abs(bench_vs_pct):.1f}% {direction} category benchmarks."
-                )
-
     # Headline
     if n_atrisk > 0:
         headline = (
-            f"{n_atrisk} SKU{'s' if n_atrisk != 1 else ''} below the {retailer} "
-            f"delisting threshold of {threshold:.2f} units/store/week."
+            f"{n_atrisk} SKU{'s' if n_atrisk != 1 else ''} below our threshold for "
+            f"{in_sentence(retailer)}: {threshold:.2f} units/store/week."
         )
     elif n_warn > 0:
         headline = (
-            f"No SKUs are below the {retailer} threshold yet, but "
+            f"No SKUs are below our threshold for {in_sentence(retailer)} yet, but "
             f"{n_warn} are in the warning zone."
         )
     else:
-        headline = f"All SKUs are safely above the {retailer} threshold of {threshold:.2f}."
+        headline = f"All SKUs are safely above our threshold of {threshold:.2f} for {in_sentence(retailer)}."
 
     # Insight
     total = n_atrisk + n_warn + n_safe
@@ -127,25 +97,22 @@ def layout(
             f"Losing shelf placement on {n_atrisk} SKU{'s' if n_atrisk != 1 else ''} "
             f"shifts that volume to competitors. Another {n_warn} in the warning "
             f"zone could tip with one slow week."
-            + bench_context
         )
     elif n_warn > 0:
         insight = (
             f"{n_warn} of {total} SKUs are close enough to the threshold "
             f"that a single slow week could trigger a delisting conversation."
-            + bench_context
         )
     else:
         insight = (
-            f"All {total} SKUs are comfortably above threshold — "
+            f"All {total} SKUs are comfortably above threshold: "
             f"focus shelf conversations on expansion rather than defense."
-            + bench_context
         )
 
     # Caption
     caption_text = (
-        f"Retailer: {retailer}  |  Delisting threshold: "
-        f"{threshold:.2f} units/store/week  |  Most recent week: {latest}"
+        f"Retailer: {label(retailer)}  |  Delisting threshold: "
+        f"{threshold:.2f} units/store/week  |  Most recent week: {latest}  |  {THRESHOLD_NOTE}"
     )
 
     # Status legend
@@ -189,9 +156,9 @@ def layout(
         {"field": "Current Velocity", "headerName": "Current Velocity", "sortable": True, "filter": "agNumberColumnFilter",
          "valueFormatter": {"function": "d3.format(',.2f')(params.value)"}},
         {"field": "Trailing Velocity", "headerName": "Trailing Velocity", "sortable": True, "filter": "agNumberColumnFilter",
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format(',.2f')(params.value)"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format(',.2f')(params.value)"}},
         {"field": "Trend %", "headerName": "Trend %", "sortable": True, "filter": "agNumberColumnFilter",
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format('+.2f')(params.value) + '%'"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format('+.2f')(params.value) + '%'"}},
         {"field": "Threshold", "headerName": "Threshold", "sortable": True,
          "valueFormatter": {"function": "d3.format(',.2f')(params.value)"}},
         {"field": "Status", "headerName": "Status", "sortable": True, "filter": True, "width": 100},
@@ -224,9 +191,9 @@ def layout(
     n_show = min(15, len(display_df))
     weakest = display_df.nsmallest(n_show, "Current Velocity").copy()
     chart_title = (
-        f"The {n_show} weakest SKUs at {retailer}"
+        f"The {n_show} weakest SKUs at {in_sentence(retailer)}"
         if n_atrisk > 0
-        else f"The {n_show} lowest-velocity SKUs at {retailer} (all currently safe)"
+        else f"The {n_show} lowest-velocity SKUs at {in_sentence(retailer)} (all currently safe)"
     )
     chart_caption = (
         f"Sorted weakest to strongest. Bars to the left of the dashed line "
@@ -258,14 +225,6 @@ def layout(
         annotation=text_annotation(f"Delisting threshold {threshold:.2f}"),
         annotation_position="top",
     )
-    # Category benchmark reference line
-    if pd.notna(bench_avg):
-        fig.add_vline(
-            x=float(bench_avg), line_dash="dot", line_color=BENCHMARK_REF,
-            line_width=2,
-            annotation=text_annotation(f"Category avg {bench_avg:.2f}"),
-            annotation_position="bottom",
-        )
     apply_hbar_layout(
         fig,
         labels=weakest["SKU"].tolist(),
@@ -292,7 +251,7 @@ def layout(
                 color = TREND_PALETTE[i % len(TREND_PALETTE)]
                 trend_fig.add_trace(go.Scatter(
                     x=s["week_ending"], y=s["avg_velocity"],
-                    mode="lines+markers", name=f"{sku} — {name}",
+                    mode="lines+markers", name=f"{sku} · {name}",
                     line=dict(color=color, width=2.5),
                     marker=dict(size=4, color=color),
                     hovertemplate=(
@@ -305,14 +264,6 @@ def layout(
                 annotation_text=f"Threshold {threshold:.2f}",
                 annotation_position="top left",
             )
-            # Category benchmark reference line on trend chart
-            if pd.notna(bench_avg):
-                trend_fig.add_hline(
-                    y=float(bench_avg), line_dash="dot",
-                    line_color=BENCHMARK_REF, line_width=2,
-                    annotation_text=f"Category avg {bench_avg:.2f}",
-                    annotation_position="bottom left",
-                )
             layout_kw = base_chart_layout(
                 height=480, x_title="Week", y_title="Avg units/store/week",
                 show_legend=True,
@@ -320,8 +271,6 @@ def layout(
             # Compute y range that includes data AND reference lines
             _yvals = list(trend_df["avg_velocity"].dropna())
             _yvals.append(threshold)
-            if pd.notna(bench_avg):
-                _yvals.append(float(bench_avg))
             _ymin, _ymax = min(_yvals), max(_yvals)
             _ypad = max((_ymax - _ymin) * 0.10, 0.2)
             layout_kw["yaxis"]["range"] = [max(0, _ymin - _ypad), _ymax + _ypad]
@@ -334,14 +283,14 @@ def layout(
             trend_fig.update_layout(**layout_kw)
             trend_chart_elements = [
                 html.H4(
-                    "Velocity trend — at-risk & warning SKUs",
+                    "Velocity trend: at-risk & warning SKUs",
                     style={"marginTop": "1.5rem"},
                 ),
                 dcc.Graph(figure=trend_fig, id="shelf-trend-chart", responsive=True, style={"width": "100%"}),
             ]
 
     # Excel export filename parts
-    safe_ret = retailer.lower().replace(" ", "_")
+    safe_ret = slug(retailer)
     safe_pl = (product_line or "all").lower().replace(" ", "_")
 
     # Assemble the full component tree
@@ -355,13 +304,7 @@ def layout(
                     html.Div(metric_card("At Risk", str(n_atrisk)), className="dh-metric"),
                     html.Div(metric_card("Warning", str(n_warn)), className="dh-metric"),
                     html.Div(metric_card("Safe", str(n_safe)), className="dh-metric"),
-                ] + (
-                    [html.Div(metric_card(
-                        "vs. Category Avg",
-                        f"{bench_vs_pct:+.1f}%",
-                    ), className="dh-metric")]
-                    if pd.notna(bench_vs_pct) else []
-                ),
+                ],
                 className="dh-metrics",
             ),
             status_legend(legend_children),
@@ -379,10 +322,7 @@ def layout(
                 (RED,    f"At Risk (<{threshold:.2f})"),
                 (ORANGE, f"Warning ({threshold:.2f} ≤ v < {warn_upper:.2f}, declining)"),
                 (TEAL,   f"Safe (v ≥ {warn_upper:.2f}, or in band but stable)"),
-            ] + (
-                [(BENCHMARK_REF, f"Category avg ({bench_avg:.2f})")]
-                if pd.notna(bench_avg) else []
-            )),
+            ]),
             dcc.Graph(figure=fig, id="shelf-defense-chart", responsive=True, style={"width": "100%"}),
         ] + trend_chart_elements,
         footer=[

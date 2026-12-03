@@ -32,7 +32,7 @@ def fmt_num(val: float, decimals: int = 2) -> str:
     grouping for large values (1234 → "1,234.00").
     """
     if pd.isna(val):
-        return "—"
+        return "n/a"
     if val == 0:
         return f"0.{'0' * decimals}"
     if 0 < abs(val) < 10 ** -decimals:

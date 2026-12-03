@@ -36,11 +36,11 @@ from constants import (
     THRESHOLDS,
 )
 from data import (
-    get_category_benchmark,
     get_latest_week,
     get_production_data,
     get_weekly_total_units,
 )
+from retailer_labels import in_sentence, label, slug
 
 
 # ============================================================
@@ -58,11 +58,11 @@ def layout(
     except Exception as exc:
         return error_card(
             "Production Planning query failed",
-            f"Could not load production data for {retailer}: {exc}",
+            f"Could not load production data for {in_sentence(retailer)}: {exc}",
         )
 
     if df.empty:
-        msg = f"No SKUs with recent activity at {retailer}"
+        msg = f"No SKUs with recent activity at {in_sentence(retailer)}"
         if product_line:
             msg += f" in {product_line}"
         return empty_state(msg + ".")
@@ -71,14 +71,6 @@ def layout(
     n_accel = int((df["status"] == "Accelerating").sum())
     n_decel = int((df["status"] == "Decelerating").sum())
     n_stable = n_total - n_accel - n_decel
-
-    # Category benchmark context
-    bench_df = get_category_benchmark(retailer, product_line)
-    bench_vs_pct = None
-    if not bench_df.empty and "vs_category_pct" in bench_df.columns:
-        valid = bench_df.dropna(subset=["vs_category_pct"])
-        if not valid.empty:
-            bench_vs_pct = valid["vs_category_pct"].mean()
 
     # Headline
     if n_accel > 0:
@@ -109,7 +101,7 @@ def layout(
     elif n_accel > 0:
         insight = (
             f"Plan for {forecast_cases:,} cases over 4 weeks. "
-            f"Accelerating SKUs are driving demand above recent run rates — "
+            f"Accelerating SKUs are driving demand above recent run rates, so "
             f"check raw material and co-packer capacity."
         )
     else:
@@ -118,9 +110,24 @@ def layout(
             f"with {n_stable} of {n_total} SKUs running at stable velocity."
         )
 
+    # What a reader should not conclude
+    run_rate_units = df["weekly_units"].sum() * 4
+    gap_pct = (
+        (df["forecast_4w_units"].sum() / run_rate_units - 1) * 100
+        if run_rate_units else 0.0
+    )
+    n_floor = int((df["seasonal_factor"] <= THRESHOLDS["seasonal_clip_lower"]).sum())
+    caveat = (
+        "Do not conclude that fast-growing SKUs will run out of stock: this page's "
+        f"own 4-week forecast is {abs(gap_pct):.0f}% "
+        f"{'below' if gap_pct < 0 else 'above'} the recent sales rate, and "
+        f"{n_floor} of {n_total} SKUs are held at the lowest seasonal factor "
+        "the tool allows."
+    )
+
     # Caption
     caption_text = (
-        f"Retailer scope: {retailer}  |  Window: last 4 weeks  "
+        f"Retailer scope: {label(retailer)}  |  Window: last 4 weeks  "
         f"|  Most recent week: {latest}  "
         "|  Forecast adjusted by year-over-year seasonality."
     )
@@ -132,9 +139,9 @@ def layout(
         html.B("Status definitions"),
         " (4-week trend vs prior 4 weeks): ",
         html.B("Accelerating", style={"color": TEAL}),
-        f" = trend > {accel_pct:+.2f}% (good — raise production). ",
+        f" = trend > {accel_pct:+.2f}% (good, raise production). ",
         html.B("Decelerating", style={"color": RED}),
-        f" = trend < {decel_pct:+.2f}% (bad — consider trimming). ",
+        f" = trend < {decel_pct:+.2f}% (bad, consider trimming). ",
         html.B("Stable", style={"color": CHICAGO}),
         f" = trend within ±{accel_pct:.2f}%.",
     ]
@@ -171,7 +178,7 @@ def layout(
         {"field": "Next 4-Wk Production Target (cases)", "headerName": "4-Wk Target (cases)", "sortable": True, "filter": "agNumberColumnFilter",
          "valueFormatter": {"function": "d3.format(',.2f')(params.value)"}},
         {"field": "Trend %", "headerName": "Trend %", "sortable": True, "filter": "agNumberColumnFilter",
-         "valueFormatter": {"function": "params.value == null ? '—' : d3.format('+.2f')(params.value) + '%'"}},
+         "valueFormatter": {"function": "params.value == null ? 'n/a' : d3.format('+.2f')(params.value) + '%'"}},
         {"field": "Status", "headerName": "Status", "sortable": True, "filter": True, "width": 120},
     ]
 
@@ -261,7 +268,7 @@ def layout(
         ]
 
     # Excel export filename parts
-    safe_ret = retailer.lower().replace(" ", "_")
+    safe_ret = slug(retailer)
     safe_pl = (product_line or "all").lower().replace(" ", "_")
 
     # Assemble the full component tree
@@ -269,6 +276,7 @@ def layout(
         header=[
             html.H3(headline, className="dh-headline"),
             html.P(insight, className="dh-insight"),
+            html.P(caveat, className="dh-insight"),
             html.P(caption_text, className="dh-caption"),
             html.Div(
                 [
@@ -276,13 +284,7 @@ def layout(
                     html.Div(metric_card("Weekly demand (cases)", f"{total_cases:,}"), className="dh-metric"),
                     html.Div(metric_card("4-wk target (cases)", f"{forecast_cases:,}"), className="dh-metric"),
                     html.Div(metric_card("Accelerating SKUs", str(n_accel)), className="dh-metric"),
-                ] + (
-                    [html.Div(metric_card(
-                        "vs. Category Avg",
-                        f"{bench_vs_pct:+.1f}%",
-                    ), className="dh-metric")]
-                    if pd.notna(bench_vs_pct) else []
-                ),
+                ],
                 className="dh-metrics",
             ),
             status_legend(legend_children),

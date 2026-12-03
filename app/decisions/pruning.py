@@ -36,8 +36,10 @@ from constants import (
     RED_FAINT,
     PRUNING_SEVERITY_COLORS,
     THRESHOLDS,
+    THRESHOLD_NOTE,
 )
 from data import get_latest_week, get_pruning_data
+from retailer_labels import in_sentence, label, slug, store_label
 
 
 # ============================================================
@@ -56,18 +58,18 @@ def layout(
     except Exception as exc:
         return error_card(
             "Distribution Pruning query failed",
-            f"Could not load pruning data for {retailer}: {exc}",
+            f"Could not load pruning data for {in_sentence(retailer)}: {exc}",
         )
 
     # Caption
     caption_text = (
-        f"Retailer: {retailer}  |  Delisting threshold: "
+        f"Retailer: {label(retailer)}  |  Delisting threshold: "
         f"{threshold:.2f} units/store/week  |  Window: last 13 weeks  "
-        f"|  Most recent week: {latest}"
+        f"|  Most recent week: {latest}  |  {THRESHOLD_NOTE}"
     )
 
     if pairs.empty:
-        msg = f"No active SKU x store combinations at {retailer}"
+        msg = f"No active SKU x store combinations at {in_sentence(retailer)}"
         if product_line:
             msg += f" in {product_line}"
         return html.Div([
@@ -105,22 +107,22 @@ def layout(
         if len(affected_stores) <= 10:
             stores_phrase = (
                 f"{n_stores_affected} store{'s' if n_stores_affected != 1 else ''} "
-                f"affected: {', '.join(affected_stores)}"
+                f"affected: {', '.join(store_label(x) for x in affected_stores)}"
             )
         else:
             stores_phrase = (
-                f"across {n_stores_affected} stores — switch to the By Store "
+                f"across {n_stores_affected} stores. Switch to the By Store "
                 f"tab for store-level detail"
             )
         headline = (
             f"{n_below:,} of {n_pairs:,} SKU × store combinations at "
-            f"{retailer} are below the delisting threshold of {threshold:.2f} "
-            f"units/store/week — concentrated in {n_skus_affected} "
+            f"{in_sentence(retailer)} are below our threshold of {threshold:.2f} "
+            f"units/store/week, concentrated in {n_skus_affected} "
             f"SKU{'s' if n_skus_affected != 1 else ''}.  {stores_phrase}."
         )
     else:
         headline = (
-            f"Every active SKU x store combination at {retailer} is at or above "
+            f"Every active SKU x store combination at {in_sentence(retailer)} is at or above "
             f"the {threshold:.2f} threshold."
         )
 
@@ -135,7 +137,7 @@ def layout(
     else:
         insight = (
             f"All {n_pairs:,} active placements are above {threshold:.2f} "
-            f"units/store/week — the portfolio is earning its shelf space."
+            f"units/store/week: the portfolio is earning its shelf space."
         )
 
     # ---------- BY SKU tab ----------
@@ -204,7 +206,7 @@ def _build_sku_tab(
     if by_sku.empty:
         return [
             html.Div(
-                "No SKUs have any stores below threshold — nothing to prune here.",
+                "No SKUs have any stores below threshold, so nothing to prune here.",
                 style={"padding": "1.5rem", "color": GREY, "fontSize": "1rem"},
             ),
         ]
@@ -313,16 +315,16 @@ def _build_sku_tab(
 
     chart_title = (
         f"These {n_show} SKUs have the highest share of "
-        f"underperforming stores at {retailer}"
+        f"underperforming stores at {in_sentence(retailer)}"
     )
     chart_caption = (
         f"Bars show what % of each SKU's stores fall below the "
         f"delisting threshold. Red ≥{crit_pct:.2f}%, orange "
-        f"{conc_pct:.2f}–{crit_pct:.2f}%, navy <{conc_pct:.2f}%."
+        f"{conc_pct:.2f}% to {crit_pct:.2f}%, navy <{conc_pct:.2f}%."
     )
 
     # Excel export data
-    safe_ret = retailer.lower().replace(" ", "_")
+    safe_ret = slug(retailer)
     safe_pl = (product_line or "all").lower().replace(" ", "_")
 
     return [
@@ -406,8 +408,8 @@ def _build_store_tab(
     by_store["Severity"] = by_store["skus_below"].apply(store_sev)
 
     display_store = pd.DataFrame({
-        "Store ID":              by_store["store_id"],
-        "Retailer":              by_store["retailer"],
+        "Store ID":              by_store["store_id"].map(store_label),
+        "Retailer":              by_store["retailer"].map(label),
         "Region":                by_store["region"],
         "State":                 by_store["state"],
         "Volume Tier":           by_store["volume_tier"],
@@ -464,7 +466,7 @@ def _build_store_tab(
     )
 
     # Excel export data
-    safe_ret = retailer.lower().replace(" ", "_")
+    safe_ret = slug(retailer)
     safe_pl = (product_line or "all").lower().replace(" ", "_")
 
     return [
@@ -474,7 +476,7 @@ def _build_store_tab(
             html.B("Critical", style={"color": RED}),
             f" ≥ {store_crit} SKUs. ",
             html.B("Concerning", style={"color": ORANGE}),
-            f" = {store_conc}–{store_crit - 1} SKUs. ",
+            f" = {store_conc} to {store_crit - 1} SKUs. ",
             html.B("Mild", style={"color": CHICAGO}),
             " = 0 SKUs below threshold.",
         ]),

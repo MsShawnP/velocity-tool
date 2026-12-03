@@ -249,6 +249,37 @@ def _shelf_risk_breakdown() -> tuple[set[str], set[str], float, bool]:
 
 
 @cache.memoize(timeout=3600)
+def get_shelf_risk_by_retailer() -> dict:
+    """What the headline adds up: SKUs below threshold at each retailer, and
+    their share of weekly wholesale sales across the physical retailers.
+
+    ``share_pct`` is None when a retailer's sales are unavailable.
+    """
+    counts: list[tuple[str, int, int]] = []
+    below = total = 0.0
+    complete = True
+    for ret in PHYSICAL_RETAILERS:
+        shelf = get_shelf_defense_data(ret, None)
+        if shelf.empty:
+            complete = False
+            continue
+        shelf = classify_shelf_status(shelf, RETAILER_THRESHOLDS.get(ret, 2.0))
+        risk = set(shelf.loc[shelf["status"] == "At Risk", "sku"])
+        counts.append((ret, len(risk), len(shelf)))
+        rat = get_rationalization_data(ret, None)
+        if rat.empty or not {"revenue_per_sw", "doors"}.issubset(rat.columns):
+            complete = False
+            continue
+        weekly = rat["revenue_per_sw"] * rat["doors"]
+        total += float(weekly.sum())
+        below += float(weekly[rat["sku"].isin(risk)].sum())
+    return {
+        "counts": counts,
+        "share_pct": below / total * 100 if complete and total else None,
+    }
+
+
+@cache.memoize(timeout=3600)
 def get_portfolio_summary() -> dict:
     """Aggregate portfolio-wide metrics by composing decision-mode queries.
 
