@@ -25,7 +25,7 @@ from calcs import (
     classify_launch,
     classify_shelf_status,
     promo_duration_weeks,
-    total_cases,
+    sum_cases,
 )
 from constants import (
     ALL_PHYSICAL_OR_AGG,
@@ -317,7 +317,7 @@ def get_portfolio_summary() -> dict:
     prod_decel = int((prod["status"] == "Decelerating").sum())
     prod_stable = total_skus - prod_accel - prod_decel
     weekly_units = int(prod["weekly_units"].sum())
-    forecast_4w_cases = total_cases(prod["forecast_4w_cases"])
+    forecast_4w_cases = sum_cases(prod["forecast_4w_cases"])
 
     # -- Shelf risk: per-retailer classification, count unique at-risk SKUs,
     #    and the weekly revenue at risk (single source for the headline too) --

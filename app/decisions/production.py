@@ -11,7 +11,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from dash import Input, Output, callback_context, dcc, html, no_update
 
-from calcs import total_cases
+from calcs import sum_cases
 from charts import apply_hbar_layout, base_chart_layout
 from components import (
     chart_legend,
@@ -90,7 +90,7 @@ def layout(
     # Metric totals
     total_units = int(df["weekly_units"].sum())
     total_cases = int(df["weekly_cases"].sum())
-    forecast_cases = total_cases(df["forecast_4w_cases"])
+    forecast_cases = sum_cases(df["forecast_4w_cases"])
 
     # Insight
     if n_accel > 0 and n_decel > 0:

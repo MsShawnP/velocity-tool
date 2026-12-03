@@ -21,7 +21,7 @@ def _ensure_numeric(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
     return df
 
 
-def total_cases(cases: pd.Series) -> int:
+def sum_cases(cases: pd.Series) -> int:
     """Whole cases, halves rounded up. Noise past 6 decimals is dropped first,
     so every page shows the same total for an exact half (20,306.5)."""
     return int(np.floor(round(float(cases.sum()), 6) + 0.5))

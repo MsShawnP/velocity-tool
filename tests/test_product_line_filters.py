@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 
 import data
-from calcs import total_cases
+from calcs import sum_cases
 
 LINES = data._load_baked_json("product_lines")
 VIEWS = {
@@ -70,6 +70,24 @@ def test_saved_forecast_matches_todays_formula():
     """The saved file once carried an older formula's forecast."""
     rows = data._load_baked_df("production__all_retailers")
     fresh, _ = data.apply_production_calcs(rows)
-    total = total_cases(fresh["forecast_4w_cases"])
-    assert total == total_cases(rows["forecast_4w_cases"]) == 20307
+    total = sum_cases(fresh["forecast_4w_cases"])
+    assert total == sum_cases(rows["forecast_4w_cases"]) == 20307
     assert data._load_baked_json("portfolio_summary")["forecast_4w_cases"] == total
+
+
+@pytest.mark.parametrize("line", [None, *LINES])
+def test_production_page_renders(line):
+    """The whole page, not just its query: a helper name clash once broke it."""
+    from decisions import production
+
+    rows = data._load_baked_df("production__all_retailers")
+    if line:
+        rows = rows[rows["product_line"] == line].reset_index(drop=True)
+    with (
+        patch.object(production, "get_latest_week", return_value="2025-12-27"),
+        patch.object(production, "get_production_data", return_value=rows),
+        patch.object(production, "get_weekly_total_units", return_value=pd.DataFrame()),
+    ):
+        page = str(production.layout("All Retailers", line))
+    assert "query failed" not in page
+    assert f"{sum_cases(rows['forecast_4w_cases']):,} cases" in page
