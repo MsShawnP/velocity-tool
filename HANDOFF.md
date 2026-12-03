@@ -113,3 +113,22 @@
 1. VERIFY DEPLOY FIRST — curl velocity.lailarallc.com / check `fly releases`. If prod lags 40c6e21/a7f4e58, the empty-data symptom is a deploy gap → `fly deploy`, not a data bug.
 2. Remove hardcoded DB password from scripts/bake_views.py:24 (read DATABASE_URL from env only), rotate the Fly credential, then purge git history (filter-repo/BFG — destructive, confirm before running).
 3. Optional durable fix: CREATE INDEX CONCURRENTLY ON public_marts.fct_scan_data (sku, store_id, week_ending) so future re-bakes don't time out.
+
+## 2026-12-03 14:20 (wrapped)
+
+**Started from:** A labels, wording and docs cleanup. It grew into fixing a crash, the saved forecast, the PDF button, the phone layout and hidden retailer names.
+
+**Did:**
+- Deployed `3b4b317` (headline, labels, caveats, Expansion factor, Production crash, forecast 20,931 to 20,307) and `424fa39` (PDF button, phone layout, no real names in page data). Each deploy changed 0 benchmark rows.
+- Live text check after `424fa39`: 0 real names in all ten views for every retailer choice; forecast 20,307; the server returned real Excel and PDF files; the Promo detail chart loads.
+- Tests: 288 passed, 12 skipped, 4 database tests not run.
+
+**State:** Both commits are live. Nobody has seen the final phone layout: the last chart changes came after the last pictures reviewed. The download buttons were not clicked in a browser on the live site; the files were requested directly.
+
+**Next:**
+1. Look at Promo, Pricing and Pruning on a phone (375 wide).
+2. Blog post `2026-06-26-retail-velocity-decision-tool`: still says 20,931, "nine views", the 11.8% category figure, the old headline, and that thresholds came from the data. Owner's call to edit.
+3. Pruning headline reads "in 37 SKUs. across 173 stores." Fix the join.
+4. Unchecked: on desktop, the Pruning and Rationalization tables sit in a box with `overflow: hidden` (`.tab-col`), so rows below the box may be out of reach.
+5. Unchecked: the PDF cuts off long product names, and its text is tiny on a phone.
+6. The local `retail-velocity-decision-tool` checkout is still at `5faf7bc`; pull before working there. `CLAUDE.md` says Dash 4.x but `app/requirements.txt` pins Dash 3.x.

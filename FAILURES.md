@@ -107,3 +107,39 @@
 **Why it's a trap:** The baked snapshot was computed once with the old (buggy) logic and frozen. The correct served fix requires either a re-bake (which times out without the fct_scan_data index — an SSOT change, see 2026-07-18) or **recompute-on-load**: correct the input in the baked branch and re-run the pure calc from the baked raw columns. The promo fix stores raw velocities + start/end weeks in the bake, so `apply_promo_calcs` could be re-run on load; the portfolio summary derives its new key on load when absent.
 
 **Lesson:** Before "fixing" any number the UI shows, check whether that surface serves a baked view (`_load_baked_df` / `_load_baked_json` short-circuit at the top of the data function). If it does, a calc/SQL fix alone is invisible in production. Fix it so the served path recomputes on load from baked raw inputs, or flag that a re-bake is required. A green test on the pure calc proves nothing about what the CFO sees.
+
+## 2026-12-03: A rename clash broke the whole Production page while tests passed
+
+**What happened:** The first fix for the Production crash imported a helper called `total_cases` into a file that already used that name for a number. Every Production page then failed with "'int' object is not callable". All tests passed.
+
+**Why it failed:** The tests ran the query and the math. None of them built the page.
+
+**Lesson:** When a page changes, a test must build that page. `test_production_page_renders` now does this for every product line and All.
+
+## 2026-12-03: A "no real names" test passed on an error page
+
+**What happened:** The first Promo test passed even with real names put back. With no app running, the saved-results decorator raised an error, the page caught it and showed an error card, and an error card has no names in it.
+
+**Why it failed:** The test checked that something was absent without checking that the real page had loaded.
+
+**Lesson:** A test for absence must first assert something that only the real page contains. Then put the defect back once and watch the test fail.
+
+## 2026-12-03: Checking only visible text missed real names in the page data
+
+**What happened:** The first live check found 0 real names in page text and HTML and was reported as clean. Names were still in `/_dash-layout` (50, dropdown values), the Promo store (22) and a Data Quality message (1).
+
+**Why it failed:** Dash sends most of its data in separate JSON responses, not in the page text.
+
+**Lesson:** For "is this visible to a visitor", search the raw `/_dash-layout` and `/_dash-update-component` responses for every view and every filter choice.
+
+## 2026-12-03: Local screenshots used the wrong Dash version
+
+**What happened:** The first phone pictures showed blank tabs that the live site did not have. The local Python had Dash 4.2; `app/requirements.txt` pins 3.x.
+
+**Lesson:** Build a throwaway environment from `app/requirements.txt` before taking pictures. Also check which process owns the port: an old app was still answering on 8059 and gave pictures of old code.
+
+## 2026-12-03: Long screenshot runs looked hung
+
+**What happened:** Full picture runs over every view took many minutes each and were repeated until the owner stopped them.
+
+**Lesson:** Check figures as text first. Take pictures once, at the end, of the views that changed.
