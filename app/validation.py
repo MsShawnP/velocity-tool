@@ -15,6 +15,7 @@ import psycopg2
 from constants import (
     PHYSICAL_RETAILERS,
     REGIONAL_CHAINS,
+    VOLUME_TIER_MULT,
 )
 from db import get_conn
 
@@ -89,15 +90,16 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
         except psycopg2.Error as exc:
             results["case_pack_qty"] = (False, str(exc))
 
-        # 4. Volume tier values are all in {A, B, C}
+        # 4. Volume tier values are all keys of VOLUME_TIER_MULT
         try:
             cur.execute(
                 "SELECT DISTINCT volume_tier FROM dim_stores"
-                " WHERE volume_tier NOT IN ('A', 'B', 'C')"
+                " WHERE volume_tier <> ALL(%s)",
+                (list(VOLUME_TIER_MULT),),
             )
             bad_tiers = [r[0] for r in cur.fetchall()]
             if not bad_tiers:
-                results["volume_tiers"] = (True, "all tiers are A/B/C")
+                results["volume_tiers"] = (True, "all tiers are " + "/".join(VOLUME_TIER_MULT))
             else:
                 results["volume_tiers"] = (
                     False, f"unexpected tiers: {bad_tiers}"

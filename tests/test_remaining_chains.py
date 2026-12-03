@@ -115,7 +115,7 @@ def _expansion_row(**overrides) -> dict:
         "retailer": "Walmart",
         "region": "Northeast",
         "state": "NY",
-        "volume_tier": "B",
+        "volume_tier": "medium",
         "n_similar": 3,
         "avg_velocity": 5.0,
     }
@@ -124,29 +124,47 @@ def _expansion_row(**overrides) -> dict:
 
 
 class TestExpansionScore:
-    def test_tier_b_multiplier_is_1(self):
-        df = _apply_expansion_calcs(pd.DataFrame([_expansion_row(volume_tier="B", avg_velocity=5.0)]))
+    def test_tier_medium_multiplier_is_1(self):
+        df = _apply_expansion_calcs(pd.DataFrame([_expansion_row(volume_tier="medium", avg_velocity=5.0)]))
         assert df["score"].iloc[0] == pytest.approx(5.0)
 
-    def test_tier_a_boosts_score(self):
-        df = _apply_expansion_calcs(pd.DataFrame([_expansion_row(volume_tier="A", avg_velocity=5.0)]))
+    def test_tier_high_boosts_score(self):
+        df = _apply_expansion_calcs(pd.DataFrame([_expansion_row(volume_tier="high", avg_velocity=5.0)]))
         assert df["score"].iloc[0] == pytest.approx(6.5)
 
-    def test_tier_c_reduces_score(self):
-        df = _apply_expansion_calcs(pd.DataFrame([_expansion_row(volume_tier="C", avg_velocity=5.0)]))
+    def test_tier_low_reduces_score(self):
+        df = _apply_expansion_calcs(pd.DataFrame([_expansion_row(volume_tier="low", avg_velocity=5.0)]))
         assert df["score"].iloc[0] == pytest.approx(3.5)
 
     def test_unknown_tier_defaults_to_1(self):
-        df = _apply_expansion_calcs(pd.DataFrame([_expansion_row(volume_tier="D", avg_velocity=5.0)]))
+        df = _apply_expansion_calcs(pd.DataFrame([_expansion_row(volume_tier="unknown", avg_velocity=5.0)]))
         assert df["score"].iloc[0] == pytest.approx(5.0)
+
+
+class TestExpansionFactorReachesTheView:
+    """The tier keys were A/B/C while the data says high/medium/low, so every
+    store got 1.0. Served rows must carry the real factor."""
+
+    def test_every_served_tier_has_a_factor(self):
+        import data
+        df = data._load_baked_df("expansion__all__CHP-AS-001")
+        assert set(df["volume_tier"]) <= set(VOLUME_TIER_MULT)
+
+    def test_served_snapshot_is_rescored(self):
+        import data
+        raw = data._load_baked_df("expansion__all__CHP-AS-001")
+        df = data._score_expansion(raw)
+        assert set(df["tier_mult"]) == {1.3, 1.0, 0.7}
+        assert df["score"].iloc[0] == pytest.approx(247.65)
+        assert df["score"].is_monotonic_decreasing
 
 
 class TestExpansionTiers:
     def test_equal_interval_bucketing(self):
         rows = [
-            _expansion_row(store_id=1, avg_velocity=10.0, volume_tier="B"),
-            _expansion_row(store_id=2, avg_velocity=5.0, volume_tier="B"),
-            _expansion_row(store_id=3, avg_velocity=1.0, volume_tier="B"),
+            _expansion_row(store_id=1, avg_velocity=10.0, volume_tier="medium"),
+            _expansion_row(store_id=2, avg_velocity=5.0, volume_tier="medium"),
+            _expansion_row(store_id=3, avg_velocity=1.0, volume_tier="medium"),
         ]
         df = _apply_expansion_calcs(pd.DataFrame(rows))
         assert df["tier"].iloc[0] == "Strongest"
@@ -154,7 +172,7 @@ class TestExpansionTiers:
 
     def test_all_identical_scores(self):
         rows = [
-            _expansion_row(store_id=i, avg_velocity=5.0, volume_tier="B")
+            _expansion_row(store_id=i, avg_velocity=5.0, volume_tier="medium")
             for i in range(3)
         ]
         df = _apply_expansion_calcs(pd.DataFrame(rows))
@@ -175,7 +193,7 @@ class TestExpansionLayoutRendersWithEqualScores:
         return pd.DataFrame([
             {
                 "store_id": f"S{i}", "retailer": "Walmart", "region": "NE",
-                "state": "NY", "volume_tier": "B", "n_similar": 3,
+                "state": "NY", "volume_tier": "medium", "n_similar": 3,
                 "avg_velocity": 5.0, "score": score,
             }
             for i in range(n)

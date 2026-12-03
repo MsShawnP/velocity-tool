@@ -780,13 +780,23 @@ def get_promo_weekly_velocity(promo_id: str, sku: str, retailer: str) -> pd.Data
         return pd.read_sql(sql, conn, params=ret_params + [promo_id, sku, sku])
 
 
+def _score_expansion(df: pd.DataFrame) -> pd.DataFrame:
+    """Score = peer velocity x store-volume factor, best first."""
+    df = df.copy()
+    df["tier_mult"] = df["volume_tier"].map(VOLUME_TIER_MULT).fillna(1.0)
+    df["score"] = (df["avg_velocity"] * df["tier_mult"]).round(2)
+    return df.sort_values("score", ascending=False).reset_index(drop=True)
+
+
 @cache.memoize(timeout=3600)
 def get_expansion_data(focus_sku: str, retailer: str | None) -> pd.DataFrame:
     """Stores where focus_sku is NOT authorized but same-line SKUs perform well."""
     safe_ret = (retailer or "all").lower().replace(" ", "_")
     baked = _load_baked_df(f"expansion__{safe_ret}__{focus_sku}")
     if baked is not None:
-        return baked
+        # The committed snapshots were scored with the factor stuck at 1.0.
+        # Rescore from the baked raw velocity so no re-bake is needed.
+        return baked if baked.empty else _score_expansion(baked)
     latest = get_latest_week()
 
     ret_sql, ret_params = retailer_clause(retailer or "All Retailers")
@@ -828,10 +838,7 @@ def get_expansion_data(focus_sku: str, retailer: str | None) -> pd.DataFrame:
     if df.empty:
         return df
 
-    df["tier_mult"] = df["volume_tier"].map(VOLUME_TIER_MULT).fillna(1.0)
-    df["score"] = (df["avg_velocity"] * df["tier_mult"]).round(2)
-    df = df.sort_values("score", ascending=False).reset_index(drop=True)
-    return df
+    return _score_expansion(df)
 
 
 @cache.memoize(timeout=3600)
