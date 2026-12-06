@@ -104,20 +104,22 @@ def layout(
             pairs.loc[pairs["below_threshold"], "store_id"].unique().tolist()
         )
         if len(affected_stores) <= 10:
+            # A new sentence: "... in 3 SKUs. 4 stores affected: A, B, C, D."
             stores_phrase = (
-                f"{n_stores_affected} store{'s' if n_stores_affected != 1 else ''} "
-                f"affected: {', '.join(store_label(x) for x in affected_stores)}"
+                f". {n_stores_affected} store{'s' if n_stores_affected != 1 else ''} "
+                f"affected: {', '.join(store_label(x) for x in affected_stores)}."
             )
         else:
+            # Same sentence: "... in 37 SKUs across 173 stores. Switch to ..."
             stores_phrase = (
-                f"across {n_stores_affected} stores. Switch to the By Store "
-                f"tab for store-level detail"
+                f" across {n_stores_affected} stores. Switch to the By Store "
+                f"tab for store-level detail."
             )
         headline = (
             f"{n_below:,} of {n_pairs:,} SKU × store combinations at "
             f"{in_sentence(retailer)} are below our threshold of {threshold:.2f} "
             f"units/store/week, concentrated in {n_skus_affected} "
-            f"SKU{'s' if n_skus_affected != 1 else ''}.  {stores_phrase}."
+            f"SKU{'s' if n_skus_affected != 1 else ''}{stores_phrase}"
         )
     else:
         headline = (
