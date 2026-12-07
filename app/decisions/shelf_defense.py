@@ -62,7 +62,8 @@ def layout(
     except Exception as exc:
         return error_card(
             "Shelf Defense query failed",
-            f"Could not load shelf defense data for {in_sentence(retailer)}: {exc}",
+            f"Could not load shelf defense data for {in_sentence(retailer)}.",
+            exc=exc,
         )
 
     if df.empty:

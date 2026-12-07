@@ -7,6 +7,7 @@ Cinderhaven brand palette from constants.py.
 
 from __future__ import annotations
 
+import logging
 from io import BytesIO
 from typing import Any
 
@@ -153,8 +154,14 @@ def excel_download_data(
 # Error card
 # ============================================================
 
-def error_card(title: str, message: str) -> dbc.Card:
-    """Styled card with a warning for query failures."""
+def error_card(title: str, message: str, exc: BaseException | None = None) -> dbc.Card:
+    """Styled card with a warning for query failures.
+
+    Pass the exception as ``exc``: it goes to the server log, never the page.
+    Database errors carry SQL, host, port and user names that visitors must not see.
+    """
+    if exc is not None:
+        logging.getLogger(__name__).error("%s: %s", title, message, exc_info=exc)
     return dbc.Card(
         dbc.CardBody([
             html.H5(title, style={"color": RED, "fontWeight": "600"}),

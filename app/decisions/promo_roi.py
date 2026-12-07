@@ -94,7 +94,8 @@ def layout(
     except Exception as exc:
         return error_card(
             "Promo ROI query failed",
-            f"Could not load promo ROI data for {in_sentence(retailer)}: {exc}",
+            f"Could not load promo ROI data for {in_sentence(retailer)}.",
+            exc=exc,
         )
 
     if df.empty:

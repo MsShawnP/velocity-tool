@@ -59,7 +59,8 @@ def layout(
     except Exception as exc:
         return error_card(
             "Production Planning query failed",
-            f"Could not load production data for {in_sentence(retailer)}: {exc}",
+            f"Could not load production data for {in_sentence(retailer)}.",
+            exc=exc,
         )
 
     if df.empty:

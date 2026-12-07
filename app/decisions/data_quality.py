@@ -40,7 +40,8 @@ def layout() -> html.Div:
     except Exception as exc:
         return error_card(
             "Data quality check failed",
-            f"Could not run validation checks: {exc}",
+            "Could not run validation checks.",
+            exc=exc,
         )
 
     passed = summary["checks_passed"]

@@ -64,7 +64,8 @@ def layout(
     except Exception as exc:
         return error_card(
             "Expansion metadata lookup failed",
-            f"Could not load SKU metadata for {focus_sku}: {exc}",
+            f"Could not load SKU metadata for {focus_sku}.",
+            exc=exc,
         )
 
     if not sku_meta:
@@ -78,7 +79,8 @@ def layout(
     except Exception as exc:
         return error_card(
             "Expansion query failed",
-            f"Could not load expansion data for {focus_sku} at {ret_label}: {exc}",
+            f"Could not load expansion data for {focus_sku} at {ret_label}.",
+            exc=exc,
         )
 
     # Caption

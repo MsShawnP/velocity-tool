@@ -21,6 +21,12 @@ from db import get_conn
 
 log = logging.getLogger("validation")
 
+
+def _failed(exc: BaseException) -> str:
+    """Log the real error; show visitors a fixed message (no SQL, host or user)."""
+    log.error("validation check failed", exc_info=exc)
+    return "check could not run (details in server log)"
+
 EXPECTED_RETAILERS = (
     (set(PHYSICAL_RETAILERS) | set(REGIONAL_CHAINS) | {"UNFI", "DTC"})
     - {"Regional"}
@@ -51,7 +57,8 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
                 else:
                     results[f"table_{table}"] = (False, "table exists but is empty")
             except psycopg2.Error as exc:
-                results[f"table_{table}"] = (False, f"missing or inaccessible: {exc}")
+                _failed(exc)
+                results[f"table_{table}"] = (False, "missing or inaccessible (details in server log)")
 
         # 2. Data coverage spans >=392 days (required for seasonal factor)
         try:
@@ -72,7 +79,7 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
                     f"{min_d} to {max_d} ({span} days) — need >=392 for seasonal factor",
                 )
         except psycopg2.Error as exc:
-            results["date_coverage"] = (False, str(exc))
+            results["date_coverage"] = (False, _failed(exc))
 
         # 3. No zero/null case_pack_qty in dim_products
         try:
@@ -88,7 +95,7 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
                     False, f"{bad} products with null/zero case_pack_qty"
                 )
         except psycopg2.Error as exc:
-            results["case_pack_qty"] = (False, str(exc))
+            results["case_pack_qty"] = (False, _failed(exc))
 
         # 4. Volume tier values are all keys of VOLUME_TIER_MULT
         try:
@@ -105,7 +112,7 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
                     False, f"unexpected tiers: {bad_tiers}"
                 )
         except psycopg2.Error as exc:
-            results["volume_tiers"] = (False, str(exc))
+            results["volume_tiers"] = (False, _failed(exc))
 
         # 5. Retailer names match expected constants
         try:
@@ -121,7 +128,7 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
                     False, f"missing from DB: {sorted(missing)}"
                 )
         except psycopg2.Error as exc:
-            results["retailer_names"] = (False, str(exc))
+            results["retailer_names"] = (False, _failed(exc))
 
         # 6. Every scanned SKU has a matching cost row
         try:
@@ -139,7 +146,7 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
                     False, f"{orphans} SKUs in scan data without cost records"
                 )
         except psycopg2.Error as exc:
-            results["sku_cost_coverage"] = (False, str(exc))
+            results["sku_cost_coverage"] = (False, _failed(exc))
 
         # 7. fct_scan_data grain: each (store_id, week_ending, sku) should be unique
         try:
@@ -163,7 +170,7 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
                     "AVG velocity may be diluted",
                 )
         except psycopg2.Error as exc:
-            results["scan_data_grain"] = (False, str(exc))
+            results["scan_data_grain"] = (False, _failed(exc))
 
         # 8. No null wholesale_price or cogs_per_unit in dim_products
         try:
@@ -182,7 +189,7 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
                     f"{null_costs} SKU cost records with null price or COGS",
                 )
         except psycopg2.Error as exc:
-            results["cost_completeness"] = (False, str(exc))
+            results["cost_completeness"] = (False, _failed(exc))
 
         # 9. fct_distribution has valid authorized_dates
         try:
@@ -206,7 +213,7 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
                     False, "fct_distribution is empty"
                 )
         except psycopg2.Error as exc:
-            results["distribution_dates"] = (False, str(exc))
+            results["distribution_dates"] = (False, _failed(exc))
 
     return results
 

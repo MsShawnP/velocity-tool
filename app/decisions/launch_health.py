@@ -69,7 +69,8 @@ def layout() -> html.Div:
     except Exception as exc:
         return error_card(
             "Launch Health query failed",
-            f"Could not load launch data: {exc}",
+            "Could not load launch data.",
+            exc=exc,
         )
 
     if df.empty:
@@ -443,7 +444,8 @@ def register_callbacks(app) -> None:
         except Exception as exc:
             return error_card(
                 "Weekly data query failed",
-                f"Could not load weekly data for {sku}: {exc}",
+                f"Could not load weekly data for {sku}.",
+                exc=exc,
             )
 
         if weekly.empty:

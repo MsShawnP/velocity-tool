@@ -126,7 +126,8 @@ def layout() -> html.Div:
     except Exception as exc:
         return error_card(
             "Portfolio summary failed",
-            f"Could not aggregate portfolio data: {exc}",
+            "Could not aggregate portfolio data.",
+            exc=exc,
         )
 
     inventory_line = (

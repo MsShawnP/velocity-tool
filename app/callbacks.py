@@ -209,7 +209,8 @@ def register_callbacks(app) -> None:
         except Exception as exc:
             return error_card(
                 "Decision mode failed",
-                f"An unexpected error occurred: {exc}",
+                "An unexpected error occurred.",
+                exc=exc,
             )
 
         title = DECISION_TITLES.get(decision, decision)

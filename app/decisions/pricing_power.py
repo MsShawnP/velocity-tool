@@ -104,7 +104,8 @@ def layout(
     except Exception as exc:
         return error_card(
             "Pricing Power query failed",
-            f"Could not load pricing data for {in_sentence(retailer)}: {exc}",
+            f"Could not load pricing data for {in_sentence(retailer)}.",
+            exc=exc,
         )
 
     scope_is_sku = scope == "Specific SKU" and effective_sku
