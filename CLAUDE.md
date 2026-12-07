@@ -4,15 +4,15 @@ Prescriptive analytics dashboard for Cinderhaven Provisions (specialty food). Ni
 
 ## Stack
 
-- **Backend:** Python 3.12, Dash 4.x, Flask-Caching (FileSystemCache)
+- **Backend:** Python 3.12, Dash 3.x (pinned <4 in app/requirements.txt; local Dash 4 renders differently), Flask-Caching (FileSystemCache)
 - **Database:** Postgres (Fly.io), psycopg2 ThreadedConnectionPool
 - **Frontend:** AG Grid, Plotly, Dash Bootstrap Components
 - **Deploy:** Fly.io, single gunicorn worker, Docker
-- **Tests:** pytest (163 tests), ruff lint, GitHub Actions CI
+- **Tests:** pytest (`-m "not db"` in CI; `db` tests need RVDT_HARNESS_ADMIN_DSN), ruff lint, GitHub Actions CI
 
 ## Code layout
 
-- `app/` — all application code (Dockerfile copies from here)
+- `app/` — all application code (the root Dockerfile copies from here; deploy config is the root fly.toml)
 - `app/data.py` — SQL queries + caching layer
 - `app/calcs.py` — pure calculation functions (no DB access)
 - `app/constants.py` — thresholds, colors, retailer lists
