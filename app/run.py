@@ -16,6 +16,10 @@ if os.environ.get("SENTRY_DSN"):
     sentry_sdk.init(
         dsn=os.environ["SENTRY_DSN"],
         traces_sample_rate=0.1,
+        # Stack-frame locals can hold DATABASE_URL (e.g. `dsn` inside
+        # psycopg2.connect); Sentry's scrubber does not cover that name.
+        include_local_variables=False,
+        send_default_pii=False,
     )
 
 import dash_bootstrap_components as dbc  # noqa: E402
