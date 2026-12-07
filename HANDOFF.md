@@ -132,3 +132,19 @@
 4. Unchecked: on desktop, the Pruning and Rationalization tables sit in a box with `overflow: hidden` (`.tab-col`), so rows below the box may be out of reach.
 5. Unchecked: the PDF cuts off long product names, and its text is tiny on a phone.
 6. The local `retail-velocity-decision-tool` checkout is still at `5faf7bc`; pull before working there. `CLAUDE.md` says Dash 4.x but `app/requirements.txt` pins Dash 3.x.
+
+## 2026-12-07 — Improvement pass (security + correctness), test run
+
+**Started from:** Owner asked for one fleet improvement pass as a test. This repo was the most overdue (review due 2026-10-21). Local checkout was 8 behind origin; worked in worktree `../retail-velocity-decision-tool-improve`, branch `claude/improve-2026-12-07` from origin/main 6333ff9.
+
+**Did:** 6 commits, 294 -> 299 tests, ruff clean, gitleaks clean on new commits. See PLAN Improvement History 2026-12-07 and DECISIONS 2026-12-07.
+
+**State:** NOT pushed, NOT merged, NOT deployed (merging deploys to Fly; held for owner review of the test). Live site matches origin/main 6333ff9.
+
+**Next:**
+1. Owner: confirm the cinderhaven-db password committed in a437fd2 (2026-06-02, removed 8cf6b19) was rotated. It is in this PUBLIC repo's history. It does not match the current local POSTGRES_PASSWORD, so likely rotated; not proven on Fly.
+2. Owner ruling: give the web app a read-only DB role, keep the write role for release_command only (credentials).
+3. Pitch export Production sheet: SKUs under 0.5 cases show "0"; rows don't add to the Summary (20,301 vs 20,307); NaN case pack prints 0. Recommend 1 decimal and blank for NaN. app/pitch_export.py:102-103.
+4. tests/test_health.py tests a stand-in Flask app, not run.py's /health.
+5. Security, lower: allowlist retailer/product_line/SKU inputs before data calls (DoS + path hardening, app/data.py:61,72,102,150,828); security headers (after_request); non-root USER in Dockerfile; xlsxwriter strings_to_formulas=False.
+6. Ruff errors outside CI scope (26: bake_views.py, reload_postgres.py, client_mode.py, export_from_postgres.py). 12 remote branches to triage. PLAN 2026-12-03 arc sits under "Out of Scope" — move it.

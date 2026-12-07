@@ -276,3 +276,20 @@ schema.
 - **Why:** Text checks said 0 while 73 names sat in hidden data.
 - **Scope:** Any check or test for real retailer or distributor names in this tool.
 - **Do not:** call the site clean from page text alone. Search the raw `/_dash-layout` and `/_dash-update-component` responses for all ten views and every retailer choice, plus the text of the Excel and PDF files. Do not put a real name in a dropdown value, a `dcc.Store` or an error message; use `retailer_labels.code` or `scrub`.
+
+## 2026-12-07: Errors go to the log; the page shows a fixed message
+
+- **Why:** psycopg2 errors carry SQL, host, port, user and database names, and a crafted Dash POST can trigger one. 13 error cards and 9 Data Quality checks printed them.
+- **Scope:** every `error_card` call (app/callbacks.py, all 11 app/decisions/*.py modes) and every check in app/validation.py.
+- **Do not:** put `{exc}`, `{e}`, `str(exc)` or `str(e)` in page text anywhere in app/ (prod_guard.py is CLI-only and exempt). Pass `exc=exc` to `error_card`; use `_failed(exc)` in validation. `tests/test_errors_stay_in_the_log.py` bans the pattern.
+
+## 2026-12-07: Third-party actions pin to a tagged release's commit, not a branch
+
+- **Why:** fly-deploy ran `superfly/flyctl-actions/setup-flyctl@master` in the job holding the org-wide FLY_API_TOKEN, and master moved the day of the review. Pinned to tag 1.6's commit rather than master's tip: master was 3 commits ahead (CODEOWNERS/dependabot only) and hours old.
+- **Scope:** `uses:` lines in .github/workflows/*.yml that are not `actions/*`. All four workflows set `permissions: contents: read`; none writes to the repo.
+- **Do not:** use `@master`/`@main` for a third-party action. To upgrade, pin the new tag's full SHA with the tag in a comment.
+
+## 2026-12-07: Weekly demand cards use sum_cases, like the 4-week card
+
+- **Why:** `int()` dropped decimals (8,134.87 -> 8,134; Kroger 1,654.99 -> 1,654) while the card beside it rounded half up. Display only: no stored figure, baked file or headline changes.
+- **Scope:** both weekly cards in app/decisions/production.py (units and cases).

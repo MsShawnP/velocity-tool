@@ -197,6 +197,18 @@ dollar figures corrected; no NameError; AA contrast passes (once deployed).
 
 ## Improvement History
 
+### 2026-12-07 — Improvement pass (security + correctness)
+- **Trigger:** Scheduled review, overdue since 2026-10-21. Run as a test of the fleet-wide pass.
+- **What was reviewed:** workflow files; tests (294 green) and ruff; pip-audit (0 CVEs); gitleaks over full history; security review; correctness review of Nov-Dec changes and the 3 open items from the 2026-09-23 audit; live /health and deploy vs HEAD (match).
+- **What was fixed (6 commits, 294 -> 299 tests, branch claude/improve-2026-12-07, NOT pushed):**
+  - Production weekly-demand cards truncated (8,134.87 cases showed 8,134); units had the same defect. Both round now.
+  - Raw database errors (SQL, host, user) printed on 13 error cards and 9 Data Quality checks. Now logged only.
+  - Sentry could capture DATABASE_URL from stack-frame locals. Locals and PII off.
+  - Deploy job ran setup-flyctl@master with the org Fly token. Pinned to tag 1.6's commit; all workflows read-only.
+  - Dead app/Dockerfile + app/fly.toml (targeted prod, would ship a broken build) removed. CLAUDE.md stack facts corrected.
+- **Deferred:** see DECISIONS 2026-12-07 and HANDOFF 2026-12-07 (pitch-export "0 cases", health test, input allowlist, headers, non-root image, read-only DB role, old leaked password).
+- **Next review:** 2027-01-04
+
 ### 2026-09-23 — Audit (health check only)
 - **Findings:** 0 critical, 5 important, 3 nice-to-have
 - **Top concerns:** HANDOFF/PLAN stale since 2026-07-31 (21 commits incl. client mode unrecorded; audit was due 2026-08-30). Pitch export Production sheet turns missing case-pack into "0 cases" and rounds cases to whole numbers (HANDOFF next-step #1 still open). Stale app/Dockerfile + app/fly.toml conflict with the real deploy config; test_health.py never exercises the real /health route.
