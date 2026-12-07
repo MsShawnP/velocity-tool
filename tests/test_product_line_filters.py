@@ -91,3 +91,19 @@ def test_production_page_renders(line):
         page = str(production.layout("All Retailers", line))
     assert "query failed" not in page
     assert f"{sum_cases(rows['forecast_4w_cases']):,} cases" in page
+
+
+def test_weekly_demand_cards_round_not_truncate():
+    """Weekly demand cards round like the 4-week card beside them.
+    int() once dropped the decimals: 8,134.87 cases showed as 8,134."""
+    from decisions import production
+
+    rows = data._load_baked_df("production__all_retailers")
+    with (
+        patch.object(production, "get_latest_week", return_value="2025-12-27"),
+        patch.object(production, "get_production_data", return_value=rows),
+        patch.object(production, "get_weekly_total_units", return_value=pd.DataFrame()),
+    ):
+        page = str(production.layout("All Retailers", None))
+    assert f"'{sum_cases(rows['weekly_cases']):,}'" in page
+    assert f"'{sum_cases(rows['weekly_units']):,}'" in page

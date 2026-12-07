@@ -88,8 +88,8 @@ def layout(
         headline = f"All {n_total} SKUs are running at stable velocity."
 
     # Metric totals
-    total_units = int(df["weekly_units"].sum())
-    total_cases = int(df["weekly_cases"].sum())
+    total_units = sum_cases(df["weekly_units"])
+    total_cases = sum_cases(df["weekly_cases"])
     forecast_cases = sum_cases(df["forecast_4w_cases"])
 
     # Insight
