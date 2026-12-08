@@ -206,7 +206,7 @@ dollar figures corrected; no NameError; AA contrast passes (once deployed).
   - Sentry could capture DATABASE_URL from stack-frame locals. Locals and PII off.
   - Deploy job ran setup-flyctl@master with the org Fly token. Pinned to tag 1.6's commit; all workflows read-only.
   - Dead app/Dockerfile + app/fly.toml (targeted prod, would ship a broken build) removed. CLAUDE.md stack facts corrected.
-- **Deferred:** see DECISIONS 2026-12-07 and HANDOFF 2026-12-07 (pitch-export "0 cases", health test, input allowlist, headers, non-root image, read-only DB role, old leaked password).
+- **Deferred:** see DECISIONS 2026-12-07 and HANDOFF 2026-12-07 (pitch-export "0 cases", health test, input allowlist, headers, non-root image, read-only DB role). The "old leaked password" was the placeholder `REDACTED`; see DECISIONS 2026-12-08.
 - **Next review:** 2027-01-04
 
 ### 2026-09-23 — Audit (health check only)

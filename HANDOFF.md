@@ -142,7 +142,7 @@
 **State:** NOT pushed, NOT merged, NOT deployed (merging deploys to Fly; held for owner review of the test). Live site matches origin/main 6333ff9.
 
 **Next:**
-1. DONE 2026-12-08: the password committed in a437fd2 is dead (owner's login test failed). History not rewritten; fingerprints in .gitleaksignore. See DECISIONS 2026-12-08.
+1. DONE 2026-12-08: no leaked password. a437fd2's value is the placeholder `REDACTED`; a full-history gitleaks scan of this and 9 other public repos found no real secret. No rotation, no rewrite. See DECISIONS 2026-12-08.
 2. Owner ruling: give the web app a read-only DB role, keep the write role for release_command only (credentials).
 3. Pitch export Production sheet: SKUs under 0.5 cases show "0"; rows don't add to the Summary (20,301 vs 20,307); NaN case pack prints 0. Recommend 1 decimal and blank for NaN. app/pitch_export.py:102-103.
 4. tests/test_health.py tests a stand-in Flask app, not run.py's /health.
