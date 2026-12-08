@@ -294,8 +294,9 @@ schema.
 - **Why:** `int()` dropped decimals (8,134.87 -> 8,134; Kroger 1,654.99 -> 1,654) while the card beside it rounded half up. Display only: no stored figure, baked file or headline changes.
 - **Scope:** both weekly cards in app/decisions/production.py (units and cases).
 
-## 2026-12-08: History scan findings are placeholders; no history rewrite
+## 2026-12-08: History scan findings are placeholders; `postgres:REDACTED@` removed from history anyway
 
 - **Why:** the 2026-12-07 pass called a437fd2's `scripts/bake_views.py:24` a real password. It is the literal placeholder `REDACTED` (`postgres:REDACTED@localhost`), the same text that sits in 9 other public Cinderhaven repos. The owner's login test failed because it is not a password. A gitleaks scan of all 10 repos' full history (2026-12-08) found no real secret: 0 findings in 9, and 23 in product-data-health-audit that are reactable `dataKey` hashes, not keys.
-- **Scope:** the six gitleaks findings here, listed by fingerprint in `.gitleaksignore` so a full-history scan is clean and a new finding stands out.
+- **Owner ruling, same day:** remove it from history anyway; a reader of public history should not see a credential-shaped string. `git filter-repo --replace-text` turned `postgres:REDACTED@` into `postgres@` in every commit of the 10 public repos, force-pushed with leases (this repo's main protection lifted for the push, then restored). Every changed line was the swap; this repo's tip tree did not change. Backup bundles: `~/history-rewrite-backups-2026-12-08`. GitHub keeps old commits reachable by SHA until GitHub Support purges them.
+- **Scope:** the five remaining gitleaks findings here (defaults `postgres` and `user:pass`), listed by fingerprint in `.gitleaksignore` so a full-history scan is clean and a new finding stands out.
 - **Do not:** call a scanner hit a real secret, or plan a rotation or history rewrite, before checking the matched value against placeholders (`REDACTED`, `password`, `changeme`, `<...>`) by comparison, never by printing it. Add a fingerprint to `.gitleaksignore` only once the value is proven a placeholder or dead.
