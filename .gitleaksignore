@@ -1,0 +1,9 @@
+# Verified history findings (DECISIONS 2026-12-08). Add a line only once the value is proven dead or a placeholder.
+# Real password, dead: owner's login test failed on 2026-12-08.
+a437fd2cd2fc156ea23bba5fc0653c6a08c80f22:scripts/bake_views.py:postgres-url-with-password:24
+# Placeholders.
+6cfa31e4975510d7d199acc658e258b386ced39c:.env.example:postgres-url-with-password:1
+6cfa31e4975510d7d199acc658e258b386ced39c:reload_postgres.py:postgres-url-with-password:11
+f123c7a9a9fb493bbf0949fb106f7492336ddcf5:reload_postgres.py:postgres-url-with-password:6
+4ae1dd7b38ce34f53b110b72591afce52bbbd93a:.env.example:postgres-url-with-password:1
+49d873a35e56af093ae2d22941ac76789d7e3414:.env.example:postgres-url-with-password:1

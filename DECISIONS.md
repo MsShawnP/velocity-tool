@@ -293,3 +293,9 @@ schema.
 
 - **Why:** `int()` dropped decimals (8,134.87 -> 8,134; Kroger 1,654.99 -> 1,654) while the card beside it rounded half up. Display only: no stored figure, baked file or headline changes.
 - **Scope:** both weekly cards in app/decisions/production.py (units and cases).
+
+## 2026-12-08: The leaked bake_views.py password is dead; history is not rewritten
+
+- **Why:** a437fd2 (2026-06-02, removed 8cf6b19 on 2026-07-09) committed a `postgres` login for `localhost:5432/cinderhaven` to this public repo. On 2026-12-08 the owner tried it once against cinderhaven-db through `fly proxy`: authentication failed. A dead value in history is no exposure; rewriting public history would break every clone, worktree and open branch, and GitHub caches and forks keep the old commits anyway.
+- **Scope:** the six history findings gitleaks reports: this one, plus five placeholders in `.env.example` and `reload_postgres.py`. Each is listed by fingerprint in `.gitleaksignore`, so a full-history scan is clean and any new finding stands out.
+- **Do not:** add a fingerprint to `.gitleaksignore` until the value is proven dead (a failed login) or proven a placeholder. A live secret in history gets rotated first; rewriting history is the owner's call and needs a force-push.
