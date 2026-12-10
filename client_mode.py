@@ -259,7 +259,7 @@ def run(config_path: str, out_dir: str, args, *, final: bool = False) -> dict:
     stores = pos.to_frame(store_read, store_report, store_spec)
     summary, rows = compute_shelf_risk(scan_frame, stores, config)
     first, last = scan_frame["week_ending"].min(), scan_frame["week_ending"].max()
-    window_label = f"scan weeks {first.strftime('%b %d, %Y')} – {last.strftime('%b %d, %Y')}"
+    window_label = f"scan weeks {first.strftime('%b %d, %Y')} to {last.strftime('%b %d, %Y')}"
 
     limitations = [f"[{k}] {f.message}" for k, r in reports.items() for f in r.findings if f.severity == "warning"]
     if not limitations:
