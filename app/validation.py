@@ -76,7 +76,7 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
             else:
                 results["date_coverage"] = (
                     False,
-                    f"{min_d} to {max_d} ({span} days) — need >=392 for seasonal factor",
+                    f"{min_d} to {max_d} ({span} days). Need >=392 for seasonal factor",
                 )
         except psycopg2.Error as exc:
             results["date_coverage"] = (False, _failed(exc))
@@ -166,7 +166,7 @@ def validate_data_contract() -> dict[str, tuple[bool, str]]:
             else:
                 results["scan_data_grain"] = (
                     False,
-                    f"{dupes} duplicate (store, week, sku) combos — "
+                    f"{dupes} duplicate (store, week, sku) combos. "
                     "AVG velocity may be diluted",
                 )
         except psycopg2.Error as exc:
