@@ -109,7 +109,7 @@ def test_window_label_tracks_scan_span_not_a_hardcode(tmp_path):
     early_b = first_a - timedelta(weeks=20)          # still a Saturday, on-grid
 
     def win(first):
-        return f"scan weeks {first.strftime('%b %d, %Y')} – {last.strftime('%b %d, %Y')}"
+        return f"scan weeks {first.strftime('%b %d, %Y')} to {last.strftime('%b %d, %Y')}"
 
     res_a = client_mode.run(str(cfg), str(tmp_path / "out_a"), _args(str(sp), str(stp)))
     html_a = Path(res_a["report"]).read_text(encoding="utf-8")
